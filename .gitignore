@@ -1,0 +1,16 @@
+# secrets
+.env
+
+# IDE
+.idea/
+.vscode/
+
+# build / binary
+/bin/
+*.exe
+*.test
+*.out
+/api
+
+# OS
+.DS_Store
