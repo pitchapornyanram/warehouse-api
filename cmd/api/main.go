@@ -6,6 +6,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/pitchapornyanram/warehouse-api/internal/config"
+	"github.com/pitchapornyanram/warehouse-api/internal/handler"
 	"github.com/pitchapornyanram/warehouse-api/internal/repository"
 )
 
@@ -18,7 +19,9 @@ func main() {
 	}
 	_ = db
 
-	app := fiber.New()
+	app := fiber.New(fiber.Config{
+		ErrorHandler: handler.ErrorHandler,
+	})
 	app.Get("/health", func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{"status": "ok"})
 	})
