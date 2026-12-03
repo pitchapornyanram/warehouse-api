@@ -32,6 +32,7 @@ erDiagram
         bigint product_id FK,UK
         bigint warehouse_id FK,UK
         integer quantity "check >= 0"
+        %% Index: idx_balances_warehouse (warehouse_id)
     }
 
     stock_documents {
@@ -50,6 +51,7 @@ erDiagram
         bigint warehouse_id FK
         integer quantity_change "check <> 0"
         timestamptz created_at
+        %% Index: idx_movements_document (document_id)
     }
 
 

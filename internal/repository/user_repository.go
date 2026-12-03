@@ -1,4 +1,4 @@
-//ส่วนนี้เป็นชั้นที่เชื่อมระหว่าง Domain กับ PostgreSQL โดยใช้ GORM
+// //ส่วนนี้เป็นชั้นที่เชื่อมระหว่าง Domain กับ PostgreSQL โดยใช้ GORM
 package repository
 
 import (
@@ -9,14 +9,14 @@ import (
 	"gorm.io/gorm"
 )
 
-type UserModel struct {
-	ID    uint   `gorm:"primaryKey"`
-	Name  string `gorm:"type:varchar(200);not null"`
-	Email string `gorm:"type:varchar(200);not null;uniqueIndex"`
-	Role  string `gorm:"type:varchar(20);not null;check:chk_users_role,role IN ('admin','staff')"`
-}
+// type UserModel struct {
+// 	ID    uint   `gorm:"primaryKey"`
+// 	Name  string `gorm:"type:varchar(200);not null"`
+// 	Email string `gorm:"type:varchar(200);not null;uniqueIndex"`
+// 	Role  string `gorm:"type:varchar(20);not null;check:chk_users_role,role IN ('admin','staff')"`
+// }
 
-func (UserModel) TableName() string { return "users" }
+// func (UserModel) TableName() string { return "users" }
 
 type userRepository struct {
 	db *gorm.DB
