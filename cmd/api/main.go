@@ -22,9 +22,7 @@ func main() {
 	app := fiber.New(fiber.Config{
 		ErrorHandler: handler.ErrorHandler,
 	})
-	app.Get("/health", func(c fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "ok"})
-	})
+	app.Get("/health", handler.Health) // ไม่ต้องผ่าน auth เพื่อให้ตรวจระบบได้
 
 	log.Fatal(app.Listen(":" + cfg.AppPort))
 }
