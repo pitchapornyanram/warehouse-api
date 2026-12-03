@@ -21,7 +21,7 @@ func main() {
 		log.Fatalf("connect db: %v", err)
 	}
 	_ = db
-	if err := db.AutoMigrate(&repository.UserModel{}); err != nil {
+	if err := repository.Migrate(db); err != nil {
 		log.Fatalf("migrate: %v", err)
 	}
 
