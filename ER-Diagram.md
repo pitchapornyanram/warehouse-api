@@ -16,7 +16,7 @@ erDiagram
         varchar(50) sku UK
         varchar(200) name
         varchar(50) unit
-        integer reorder_point "check < 100"
+        integer reorder_point "check >= 0"
         boolean is_active
     }
 

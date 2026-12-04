@@ -16,7 +16,7 @@ type ProductModel struct {
 	SKU          string `gorm:"type:varchar(50);not null;uniqueIndex:ux_products_sku"`
 	Name         string `gorm:"type:varchar(200);not null"`
 	Unit         string `gorm:"type:varchar(50);not null"`
-	ReorderPoint int    `gorm:"not null;default:0;check:chk_products_reorder_point,reorder_point < 100"`
+	ReorderPoint int    `gorm:"not null;default:0;check:chk_products_reorder_point,reorder_point >= 0"`
 	IsActive     bool   `gorm:"not null;default:true"`
 }
 

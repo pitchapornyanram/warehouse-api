@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 
 	"github.com/gofiber/fiber/v3"
@@ -23,6 +24,9 @@ func main() {
 	_ = db
 	if err := repository.Migrate(db); err != nil {
 		log.Fatalf("migrate: %v", err)
+	}
+	if err := repository.Seed(context.Background(), db); err != nil {
+		log.Fatalf("seed: %v", err)
 	}
 
 	app := fiber.New(fiber.Config{
@@ -48,6 +52,7 @@ func main() {
 			"role":  user.Role,
 		})
 	})
+
 	// เริ่ม Server (ควรอยู่ท้ายสุด)
 	log.Fatal(app.Listen(":" + cfg.AppPort))
 
