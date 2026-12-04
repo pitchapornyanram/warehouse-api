@@ -133,6 +133,10 @@ func seedDocuments(tx *gorm.DB) error {
 
 // tx *gorm.DB	รับ Transaction จาก GORM
 func seedOneDocument(tx *gorm.DB, d seedDoc) error {
+	// ตรวจสอบว่าเอกสารต้องมีรายการสินค้าอย่างน้อย 1 รายการ
+	if len(d.Lines) == 0 {
+		return fmt.Errorf("document %s must have at least one line", d.DocNo)
+	}
 	// 1) หา ID ของ user และเอกสารที่ถูกกลับ (ถ้ามี) จาก email / doc_no
 	var user UserModel
 	if err := tx.
