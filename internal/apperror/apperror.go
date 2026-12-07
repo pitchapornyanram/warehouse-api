@@ -36,10 +36,26 @@ func ProductNotFound() *AppError {
 	)
 }
 
-func SKUTaken() *AppError {
-	return NewAppError(
-		http.StatusConflict,
-		"SKU_TAKEN",
-		"SKU นี้มีในระบบแล้ว",
-	)
+func WarehouseNotFound() *AppError {
+    return NewAppError(
+        http.StatusNotFound,
+        "WAREHOUSE_NOT_FOUND",
+        "ไม่พบคลังสินค้า",
+    )
 }
+
+func WarehouseCodeTaken() *AppError {
+    return NewAppError(
+        http.StatusConflict,
+        "WAREHOUSE_CODE_TAKEN",
+        "รหัสคลังสินค้านี้มีในระบบแล้ว",
+    )
+}
+
+// func SKUTaken() *AppError {
+//     return NewAppError(
+//         http.StatusConflict,
+//         "SKU_TAKEN",
+//         "SKU นี้มีในระบบแล้ว",
+//     )
+// }

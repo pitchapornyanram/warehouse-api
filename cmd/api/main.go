@@ -12,16 +12,21 @@ import (
 	"github.com/pitchapornyanram/warehouse-api/internal/handler"
 	"github.com/pitchapornyanram/warehouse-api/internal/middleware"
 	"github.com/pitchapornyanram/warehouse-api/internal/repository"
+	"github.com/pitchapornyanram/warehouse-api/internal/service"
 )
 
 func main() {
+	// 1. โหลด Config
 	cfg := config.Load()
 
+	// 2. เชื่อมต่อ Database
 	db, err := repository.Connect(cfg)
 	if err != nil {
 		log.Fatalf("connect db: %v", err)
 	}
 	_ = db
+
+	// 3. Migration
 	if err := repository.Migrate(db); err != nil {
 		log.Fatalf("migrate: %v", err)
 	}
@@ -29,11 +34,14 @@ func main() {
 		log.Fatalf("seed: %v", err)
 	}
 
+	// 4. สร้าง Fiber
 	app := fiber.New(fiber.Config{
 		ErrorHandler: handler.ErrorHandler,
 	})
+	// 5. Health Route
 	app.Get("/health", handler.Health) // ไม่ต้องผ่าน auth เพื่อให้ตรวจระบบได้
 
+	// 6. สร้าง User Repository สำหรับ Auth
 	userRepo := repository.NewUserRepository(db)
 	api := app.Group(
 		"/api/v1",
@@ -52,6 +60,64 @@ func main() {
 			"role":  user.Role,
 		})
 	})
+
+	/* 7. สร้าง Product Repository / สร้าง Product Service / สร้าง Product Handler  */
+	productRepo := repository.NewProductRepository(db)
+	productSvc := service.NewProductService(productRepo)
+	productHandler := handler.NewProductHandler(productSvc)
+	//สร้าง Product Routes
+	products := api.Group("/products")
+	products.Get(
+		"/",
+		middleware.RequireRole(domain.RoleAdmin, domain.RoleStaff),
+		productHandler.List,
+	)
+
+	products.Get(
+		"/:id",
+		middleware.RequireRole(domain.RoleAdmin, domain.RoleStaff),
+		productHandler.Get,
+	)
+
+	products.Post(
+		"/",
+		middleware.RequireRole(domain.RoleAdmin),
+		productHandler.Create,
+	)
+
+	products.Put(
+		"/:id",
+		middleware.RequireRole(domain.RoleAdmin),
+		productHandler.Update,
+	)
+
+	warehouseRepo := repository.NewWarehouseRepository(db)
+	warehouseSvc := service.NewWarehouseService(warehouseRepo)
+	warehouseHandler := handler.NewWarehouseHandler(warehouseSvc)
+	warehouses := api.Group("/warehouses")
+	warehouses.Get(
+		"/",
+		middleware.RequireRole(domain.RoleAdmin, domain.RoleStaff),
+		warehouseHandler.List,
+	)
+
+	warehouses.Get(
+		"/:id",
+		middleware.RequireRole(domain.RoleAdmin, domain.RoleStaff),
+		warehouseHandler.Get,
+	)
+
+	warehouses.Post(
+		"/",
+		middleware.RequireRole(domain.RoleAdmin),
+		warehouseHandler.Create,
+	)
+
+	warehouses.Put(
+		"/:id",
+		middleware.RequireRole(domain.RoleAdmin),
+		warehouseHandler.Update,
+	)
 
 	// เริ่ม Server (ควรอยู่ท้ายสุด)
 	log.Fatal(app.Listen(":" + cfg.AppPort))

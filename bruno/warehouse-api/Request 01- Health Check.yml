@@ -4,8 +4,20 @@ info:
   seq: 1
 
 http:
-  method: GET
-  url: http://localhost:8080/health
+  method: PUT
+  url: http://localhost:8080/api/v1/products/33
+  headers:
+    - name: X-User-ID
+      value: "1"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "ขนม",
+        "unit": "ชิ้น",
+        "reorder_point": 20,
+        "is_active": true
+      }
   auth: inherit
 
 settings:
