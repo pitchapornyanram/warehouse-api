@@ -33,6 +33,9 @@ func main() {
 	if err := repository.Seed(context.Background(), db); err != nil {
 		log.Fatalf("seed: %v", err)
 	}
+	if err := repository.InitializeDocumentSequences(context.Background(), db); err != nil {
+		log.Fatalf("initialize document sequences: %v", err)
+	}
 
 	// 4. สร้าง Fiber
 	app := fiber.New(fiber.Config{
@@ -118,6 +121,28 @@ func main() {
 		middleware.RequireRole(domain.RoleAdmin),
 		warehouseHandler.Update,
 	)
+
+	stockRepo := repository.NewStockRepository(db)
+	stockSvc := service.NewStockService(stockRepo, productRepo, warehouseRepo)
+	stockHandler := handler.NewStockHandler(stockSvc)
+	txGroup := api.Group("/transactions", middleware.RequireRole(domain.RoleAdmin, domain.RoleStaff))
+	txGroup.Post("/receive", stockHandler.Receive)
+	txGroup.Post("/issue", stockHandler.Issue)
+	txGroup.Post("/transfer", stockHandler.Transfer)
+	txGroup.Post("/adjust", stockHandler.Adjust)
+	txGroup.Post("/:id/reversal", stockHandler.Reverse)
+
+	balanceGroup := api.Group("/stock-balances", middleware.RequireRole(domain.RoleAdmin, domain.RoleStaff))
+	balanceGroup.Get("/", stockHandler.ListBalances)
+
+	movementGroup := api.Group("/movements", middleware.RequireRole(domain.RoleAdmin, domain.RoleStaff))
+	movementGroup.Get("/", stockHandler.ListMovements)
+
+	lowStockGroup := api.Group(
+		"/low-stock",
+		middleware.RequireRole(domain.RoleAdmin, domain.RoleStaff),
+	)
+	lowStockGroup.Get("/", stockHandler.ListLowStock)
 
 	// เริ่ม Server (ควรอยู่ท้ายสุด)
 	log.Fatal(app.Listen(":" + cfg.AppPort))
