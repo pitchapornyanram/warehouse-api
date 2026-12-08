@@ -4,25 +4,19 @@ info:
   seq: 1
 
 http:
-  method: POST
-  url: http://localhost:8080/api/v1/transactions/transfer
+  method: PUT
+  url: http://localhost:8080/api/v1/warehouses/13
   headers:
     - name: X-User-ID
-      value: "2"
+      value: "1"
     - name: Content-Type
       value: application/json
   body:
     type: json
     data: |-
       {
-        "from_warehouse_id": 1,
-        "to_warehouse_id": 9,
-        "lines": [
-          {
-            "product_id": 1,
-            "quantity": 999999
-          }
-        ]
+        "name": "",
+        "is_active": true
       }
   auth: inherit
 

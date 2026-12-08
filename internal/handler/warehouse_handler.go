@@ -28,7 +28,7 @@ type createWarehouseRequest struct {
 }
 
 type updateWarehouseRequest struct {
-	Name     string `json:"name"`
+	Name     *string `json:"name"`
 	IsActive *bool   `json:"is_active"`
 }
 

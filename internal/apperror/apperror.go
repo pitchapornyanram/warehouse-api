@@ -15,8 +15,8 @@ type AppError struct {
 // ใช้เมื่อเราเรียก:err.Error() จะได้ข้อความของ error ออกมา
 func (e *AppError) Error() string { return e.Code + ": " + e.Message }
 
-func NewAppError(sattus int, code string, message string) *AppError {
-	return &AppError{Code: code, Message: message, HTTPStatus: sattus}
+func NewAppError(status int, code string, message string) *AppError {
+	return &AppError{Code: code, Message: message, HTTPStatus: status}
 }
 
 func Validation(message string) *AppError {

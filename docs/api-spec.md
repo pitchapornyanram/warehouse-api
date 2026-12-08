@@ -1,0 +1,603 @@
+### 4. API spec
+## 4.1 ข้อตกลงร่วม (Common API Conventions)
+**Base Path**
+API หลักของระบบใช้ Base Path ดังนี้  /api/v1
+
+**Authentication**
+API ภายใต้ /api/v1 ต้องส่ง Header X-User-ID เพื่อระบุผู้ใช้งานที่กำลังเรียก API โดยระบบจะตรวจสอบว่ามีผู้ใช้ ID ดังกล่าวอยู่ในฐานข้อมูลหรือไม่ และตรวจสอบสิทธิ์ตาม Role ของผู้ใช้
+
+ตัวอย่าง:
+
+    X-User-ID: 1
+
+หมายเหตุ: GET /health เป็น Endpoint สำหรับตรวจสอบสถานะระบบ ไม่ต้องส่ง X-User-ID
+
+**Content-Type**
+สำหรับ Request ที่ส่งข้อมูล JSON ให้กำหนด Header ดังนี้
+    Content-Type: application/json
+
+**Date and Time Format**
+
+ข้อมูลวันที่และเวลาที่มี Timezone ให้ใช้รูปแบบ ISO 8601 โดยระบุ Timezone หรือ UTC Offset ให้ชัดเจน เช่น
+
+2026-12-08T09:30:00+07:00
+2026-12-08T02:30:00Z
+
+**Pagination**
+Endpoint ที่รองรับการแบ่งหน้าจะใช้ Query Parameters ดังนี้
+
+- page
+    - Type: Integer
+    - Default: 1
+    - หมายถึงหมายเลขหน้าที่ต้องการ โดยเริ่มต้นจากหน้า 1
+
+- page_size
+    - Type: Integer
+    - Default: 20
+    - หมายถึงจำนวนรายการต่อหน้า
+    - ค่าสูงสุดที่อนุญาตคือ 100
+
+ตัวอย่าง Request:
+GET /api/v1/products/?page=1&page_size=20
+
+ตัวอย่าง Response:
+{
+  "data": [],
+  "page": 1,
+  "page_size": 20,
+  "total": 135
+}
+
+คำอธิบาย Response:
+- data คือรายการข้อมูลของหน้าปัจจุบัน
+- page คือหมายเลขหน้าปัจจุบัน
+- page_size คือจำนวนรายการต่อหน้า
+- total คือจำนวนรายการทั้งหมดที่ตรงกับเงื่อนไขการค้นหา ก่อนแบ่งหน้า
+
+## 4.2 ตาราง Error Codes ทั้งหมดของระบบ
+
+ระบบใช้ Error Response รูปแบบเดียวกันสำหรับข้อผิดพลาดทุกประเภท ดังนี้
+
+```json
+{
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "ข้อความอธิบายข้อผิดพลาด"
+  }
+}
+```
+
+**รายการ Error Codes**
+
+| Error Code | HTTP Status | Description |
+|---|---:|---|
+| `VALIDATION_ERROR` | 400 | ข้อมูล Request ไม่ถูกต้อง เช่น JSON ไม่ถูกต้อง, ID ไม่ถูกต้อง หรือค่าที่ส่งมาไม่ผ่าน Validation |
+| `UNAUTHENTICATED` | 401 | ไม่ได้ส่ง `X-User-ID` หรือไม่พบผู้ใช้ในระบบ |
+| `FORBIDDEN` | 403 | ผู้ใช้ไม่มีสิทธิ์ดำเนินการตาม Role ที่กำหนด |
+| `PRODUCT_NOT_FOUND` | 404 | ไม่พบสินค้าที่ระบุ |
+| `WAREHOUSE_NOT_FOUND` | 404 | ไม่พบคลังสินค้าที่ระบุ |
+| `DOCUMENT_NOT_FOUND` | 404 | ไม่พบเอกสารที่ระบุ |
+| `NOT_FOUND` | 404 | ไม่พบ API Endpoint ที่เรียก |
+| `METHOD_NOT_ALLOWED` | 405 | ไม่รองรับ HTTP Method ที่เรียก |
+| `WAREHOUSE_CODE_TAKEN` | 409 | รหัสคลังสินค้าซ้ำ |
+| `INSUFFICIENT_STOCK` | 409 | จำนวนสินค้าในคลังไม่เพียงพอสำหรับการดำเนินรายการ |
+| `DOC_NO_TAKEN` | 409 | เลขที่เอกสารซ้ำ |
+| `PRODUCT_INACTIVE` | 409 | สินค้าถูกปิดใช้งาน |
+| `WAREHOUSE_INACTIVE` | 409 | คลังสินค้าถูกปิดใช้งาน |
+| `ALREADY_REVERSED` | 409 | เอกสารถูกทำ Reversal ไปแล้ว หรือไม่สามารถทำ Reversal ซ้ำได้ |
+| `BAD_REQUEST` | ตาม Fiber Error | ข้อผิดพลาดจาก Fiber ที่ไม่ได้กำหนด Error Code เฉพาะไว้ |
+| `INTERNAL_ERROR` | 500 | เกิดข้อผิดพลาดภายในระบบที่ไม่คาดคิด |
+
+**หมายเหตุ**
+
+- `AppError` จะถูกแปลงเป็น Response โดยใช้ HTTP Status, Error Code และ Message ที่กำหนดไว้
+- Fiber Error จะถูกแปลงเป็น Error Code ตามประเภทของข้อผิดพลาด
+- ข้อผิดพลาดที่ไม่คาดคิดจะถูกบันทึกรายละเอียดไว้ใน Server Log และส่งข้อความทั่วไปกลับไปยัง Client เพื่อไม่เปิดเผยรายละเอียดภายในระบบ
+- Error Response ทุกประเภทใช้โครงสร้าง JSON เดียวกัน
+
+## 4.3 รายการ Endpoint
+
+### 4.3.1 Health Check
+**Method:** GET
+**Path:** `/health`
+**Description:** ตรวจสอบว่า API ยังทำงานอยู่หรือไม่
+**Role:** ไม่ต้องยืนยันตัวตน (Public Endpoint)
+**Headers:**
+- ไม่มี
+**Path Parameters:**
+- ไม่มี
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- ไม่มี
+**Success Response: 200 OK**
+```json
+{
+  "status": "ok"
+}
+```
+**Errors:**
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ
+
+### 4.3.2 Get Current User Profile
+**Method:** GET
+**Path:** `/api/v1/profile`
+**Description:** ดึงข้อมูลโปรไฟล์ของผู้ใช้ที่กำลังเข้าสู่ระบบ โดยใช้ข้อมูลผู้ใช้จาก Authentication Middleware
+**Role:** admin, staff
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+**Path Parameters:**
+- ไม่มี
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- ไม่มี
+**Success Response: 200 OK**
+```json
+{
+  "id": 1,
+  "name": "Admin User",
+  "email": "admin@example.com",
+  "role": "admin"
+}
+```
+**Errors:**
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง, ไม่พบผู้ใช้ หรือไม่พบข้อมูลผู้ใช้ใน Context
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ
+
+### 4.3.3 List Products
+**Method:** GET
+**Path:** `/api/v1/products/`
+**Description:** ดึงรายการสินค้าทั้งหมดในระบบ โดยรองรับ Pagination และแสดงทั้งสินค้าที่ Active และ Inactive
+**Role:** admin, staff
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+**Path Parameters:**
+- ไม่มี
+**Query Parameters:**
+- `page`: integer, optional, default 1, ต้องมีค่าตั้งแต่ 1 ขึ้นไป
+- `page_size`: integer, optional, default 20, ต้องมีค่าระหว่าง 1–100
+**Request Body:**
+- ไม่มี
+**Success Response: 200 OK**
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "sku": "P1001",
+      "name": "Product A",
+      "unit": "piece",
+      "reorder_point": 10,
+      "is_active": true
+    }
+  ],
+  "page": 1,
+  "page_size": 20,
+  "total": 10
+}
+```
+**Errors:**
+- `400 VALIDATION_ERROR` — ค่า page หรือ page_size ไม่ถูกต้อง
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
+- `403 FORBIDDEN` — ผู้ใช้ไม่มี Role ที่ได้รับอนุญาต (admin หรือ staff)
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบระหว่างดึงข้อมูลสินค้า
+
+### 4.3.4 Get Product by ID
+**Method:** GET
+**Path:** `/api/v1/products/:id`
+**Description:** ดึงรายละเอียดสินค้าตาม Product ID
+**Role:** admin, staff
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+**Path Parameters:**
+- `id`: integer, required, ต้องเป็นจำนวนเต็มมากกว่า 0
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- ไม่มี
+**Success Response: 200 OK**
+```json
+{
+  "id": 1,
+  "sku": "P001",
+  "name": "สินค้า A",
+  "unit": "ชิ้น",
+  "reorder_point": 10,
+  "is_active": true
+}
+```
+**Errors:**
+- `400 VALIDATION_ERROR` — id ไม่ถูกต้องหรือมีค่าเป็น 0
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
+- `403 FORBIDDEN` — ผู้ใช้ไม่มี Role ที่ได้รับอนุญาต (admin หรือ staff)
+- `404 PRODUCT_NOT_FOUND` — ไม่พบสินค้าตาม ID ที่ระบุ
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบระหว่างค้นหาสินค้า
+
+### 4.3.5 POST Products
+**Method:** POST
+**Path:** `/api/v1/products/`
+**Description:** สร้างสินค้าใหม่ โดยระบบสร้าง SKU ให้อัตโนมัติจาก Sequence ของฐานข้อมูล
+**Role:** admin
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+- Content-Type: application/json
+**Path Parameters:**
+- ไม่มี
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- Body :
+    Name         string required, 	ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
+	Unit         string required, ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
+	ReorderPoint int    Optional, ต้องมีค่าตั้งแต่ 0 ขึ้นไป หากไม่ส่งค่าจะใช้ 0
+ไม่ต้องส่ง id, sku และ is_active เพราะระบบกำหนดค่าเหล่านี้ให้อัตโนมัติ
+**Example Request:**
+```json
+{
+  "name": "สินค้า M",
+  "unit": "กระป๋อง",
+  "reorder_point": 20
+}
+```
+**Success Response: 201 Created**
+```json
+{
+  "id": 198,
+  "sku": "P1007",
+  "name": "สินค้า M",
+  "unit": "กระป๋อง",
+  "reorder_point": 0,
+  "is_active": true
+}
+```
+**Errors:**
+- `400 VALIDATION_ERROR` — JSON ไม่ถูกต้อง, name หรือ unit เป็นค่าว่าง หรือ reorder_point น้อยกว่า 0
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
+- `403 FORBIDDEN` — ผู้เรียกไม่มี Role admin
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูลหรือการสร้าง SKU
+
+### 4.3.6 PUT Products
+**Method:** PUT
+**Path:** `/api/v1/products/:id`
+**Description:** แก้ไขข้อมูลสินค้า
+**Role:** admin
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+- Content-Type: application/json
+**Path Parameters:**
+- `id`: integer, required, ต้องเป็นจำนวนเต็มมากกว่า 0
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- Body :
+    Name         string     Optional, หากส่งมา ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
+	Unit         string     Optional, หากส่งมา ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
+	ReorderPoint int        Optional, หากส่งมา ต้องมีค่าตั้งแต่ 0 ขึ้นไป
+	IsActive     bool       Optional, สามารถส่ง true หรือ false ได้
+
+หมายเหตุ:
+- หากไม่ส่ง Field ใดมา จะคงค่าเดิมของ Field นั้นไว้
+- reorder_point สามารถส่งค่า 0 ได้
+- is_active สามารถส่งค่า false เพื่อปิดใช้งานสินค้าได้
+
+**Example Request:**
+```json
+{
+  "name": "สินค้า N",
+  "unit": "อัน",
+  "reorder_point": 10
+}
+```
+**Success Response: 200 OK**
+```json
+{
+  "id": 198,
+  "sku": "P1007",
+  "name": "สินค้า N",
+  "unit": "อัน",
+  "reorder_point": 10,
+  "is_active": true
+}
+```
+**Errors:**
+- `400 VALIDATION_ERROR` — ID ไม่ถูกต้อง, JSON ไม่ถูกต้อง, ชื่อหรือหน่วยเป็นค่าว่าง หรือ reorder_point ติดลบ
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
+- `403 FORBIDDEN` — ผู้เรียกไม่มี Role admin
+- `404 PRODUCT_NOT_FOUND` — ไม่พบสินค้าตาม ID ที่ระบุ
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูลหรือการสร้าง SKU
+
+### 4.3.7 Get List Warehouses
+**Method:** GET
+**Path:** `/api/v1/warehouses/`
+**Description:** ดึงรายการคลังสินค้าทั้งหมดในระบบ โดยรองรับ Pagination และแสดงทั้งคลังสินค้าที่ Active และ Inactive
+**Role:** admin, staff
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+**Path Parameters:**
+- ไม่มี
+**Query Parameters:**
+- `page`: integer, optional, default 1, ต้องมีค่าตั้งแต่ 1 ขึ้นไป
+- `page_size`: integer, optional, default 20, ต้องมีค่าระหว่าง 1–100
+**Request Body:**
+- ไม่มี
+**Success Response: 200 OK**
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "code": "WH-A",
+      "name": "คลังหลัก",
+      "is_active": true
+    },
+    {
+      "id": 2,
+      "code": "WH-B",
+      "name": "คลังสาขา3",
+      "is_active": false
+    }
+  ],
+  "page": 1,
+  "page_size": 2,
+  "total": 4
+}
+```
+**Errors:**
+- `400 VALIDATION_ERROR` — ค่า page หรือ page_size ไม่ถูกต้อง
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
+- `403 FORBIDDEN` — ผู้ใช้ไม่มี Role ที่ได้รับอนุญาต (admin หรือ staff)
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบระหว่างดึงข้อมูลคลังสินค้า
+
+### 4.3.8 Get Warehouse by ID
+**Method:** GET
+**Path:** `/api/v1/warehouses/:id`
+**Description:** ดึงรายละเอียดคลังสินค้าตาม Warehouse ID
+**Role:** admin, staff
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+**Path Parameters:**
+- `id`: integer, required, ต้องเป็นจำนวนเต็มมากกว่า 0
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- ไม่มี
+**Success Response: 200 OK**
+```json
+{
+  "id": 1,
+  "code": "WH-A",
+  "name": "คลังหลัก",
+  "is_active": true
+}
+```
+**Errors:**
+- `400 VALIDATION_ERROR` — id ไม่ถูกต้องหรือมีค่าเป็น 0
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
+- `403 FORBIDDEN` — ผู้ใช้ไม่มี Role ที่ได้รับอนุญาต (admin หรือ staff)
+- `404 WAREHOUSE_NOT_FOUND` — ไม่พบคลังสินค้าตาม ID ที่ระบุ
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบระหว่างค้นหาคลังสินค้า
+
+### 4.3.9 POST Warehouse
+**Method:** POST
+**Path:** `/api/v1/warehouses/`
+**Description:** สร้างคลังสินค้าใหม่ 
+**Role:** admin
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+- Content-Type: application/json
+**Path Parameters:**
+- ไม่มี
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- Body :
+    code         string required, 	ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่างและไม่ซ้ำกัน
+	name         string required, ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
+
+**Example Request:**
+```json
+{
+  "code": "WH-E",
+  "name": "คลังสาขา4"
+}
+```
+**Success Response: 201 Created**
+```json
+{
+  "id": 43,
+  "code": "WH-E",
+  "name": "คลังสาขา4",
+  "is_active": true
+}
+```
+**Errors:**
+- `400 VALIDATION_ERROR` — JSON ไม่ถูกต้อง, name หรือ code เป็นค่าว่าง 
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
+- `403 FORBIDDEN` — ผู้เรียกไม่มี Role admin
+- `409 WAREHOUSE_CODE_TAKEN` — รหัสคลังสินค้าซ้ำ
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูล
+
+### 4.3.10 PUT Warehouse
+**Method:** PUT
+**Path:** `/api/v1/warehouses/:id`
+**Description:** แก้ไขข้อมูลคลังสินค้า
+**Role:** admin
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+- Content-Type: application/json
+**Path Parameters:**
+- `id`: integer, required, ต้องเป็นจำนวนเต็มมากกว่า 0
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- Body :
+	name         string     Optional, หากส่งมา ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
+	is_active    bool       Optional, สามารถส่ง true หรือ false ได้
+
+หมายเหตุ:
+- หากไม่ส่ง Field ใดมา จะคงค่าเดิมของ Field นั้นไว้
+- is_active สามารถส่งค่า false เพื่อปิดใช้งานคลังสินค้าได้
+
+**Example Request:**
+```json
+{
+  "name": "คลังสาขา1",
+  "is_active": true
+}
+```
+**Success Response: 200 OK**
+```json
+{
+  "id": 13,
+  "code": "WH- D",
+  "name": "คลังสาขา1",
+  "is_active": true
+}
+```
+**Errors:**
+- `400 VALIDATION_ERROR` — ID ไม่ถูกต้อง, JSON ไม่ถูกต้อง หรือชื่อคลังสินค้าเป็นค่าว่างหรือมีแต่ช่องว่าง
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
+- `403 FORBIDDEN` — ผู้เรียกไม่มี Role admin
+- `404 WAREHOUSE_NOT_FOUND` —  ไม่พบคลังสินค้าตาม ID ที่ระบุ
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูล
+
+### 4.3.11 POST /api/v1/transactions/receive
+**Method:** POST
+**Path:** `/api/v1/transactions/receive`
+**Description:** รับสินค้าเข้าในคลังสินค้า
+**Role:** admin, staff
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+- `Content-Type`: `application/json`
+**Path Parameters:**
+- ไม่มี
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- Body :
+	warehouse_id        int, required,	ต้องมากกว่า 0
+	lines               array, Required, ต้องมี 1–100 รายการ
+        product_id      int, required, 	ต้องมากกว่า 0 และต้องห้ามซ้ำในเอกสารเดียวกัน
+        quantity        int, required, ต้องอยู่ระหว่าง 1–1,000,000
+
+
+**Example Request:**
+```json
+{
+  "warehouse_id": 1,
+  "lines": [
+    {
+      "product_id": 1,
+      "quantity": 10
+    },
+    {
+      "product_id": 2,
+      "quantity": 20
+    }
+  ]
+}
+```
+**Success Response: 201 Created**
+```json
+{
+  "id": 76,
+  "doc_no": "GR-0006",
+  "type": "receive",
+  "created_by": 1,
+  "created_at": "2026-12-08T10:21:40.4319486Z",
+  "reverses_id": null,
+  "movements": [
+    {
+      "product_id": 1,
+      "warehouse_id": 1,
+      "quantity_change": 10
+    },
+    {
+      "product_id": 2,
+      "warehouse_id": 1,
+      "quantity_change": 20
+    }
+  ]
+}
+```
+**Errors:**
+- `400 VALIDATION_ERROR` — JSON ไม่ถูกต้อง, warehouse_id ไม่ถูกต้อง, lines มีน้อยกว่า 1 หรือมากกว่า 100 รายการ, product_id ไม่ถูกต้องหรือซ้ำกัน หรือ quantity ไม่อยู่ระหว่าง 1–1,000,000
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
+- `403 FORBIDDEN` — ผู้เรียกไม่มี Role admin หรือ staff
+- `404 WAREHOUSE_NOT_FOUND` — ไม่พบคลังสินค้าที่ระบุ
+- `404 PRODUCT_NOT_FOUND` — ไม่พบสินค้าที่ระบุ
+- `409 WAREHOUSE_INACTIVE` — คลังสินค้าที่ระบุถูกปิดใช้งาน
+- `409 PRODUCT_INACTIVE` — สินค้าที่ระบุถูกปิดใช้งาน
+- `409 DOC_NO_TAKEN` — เลขที่เอกสารซ้ำ
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูล
+
+### 4.3.12 POST /api/v1/transactions/issue
+**Method:** POST
+**Path:** `/api/v1/transactions/issue`
+**Description:** เบิกสินค้าออกจากคลังสินค้า
+**Role:** admin, staff
+**Headers:**
+- `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
+- `Content-Type`: `application/json`
+**Path Parameters:**
+- ไม่มี
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- Body :
+	warehouse_id        int, required,	ต้องมากกว่า 0
+	lines               array, Required, ต้องมี 1–100 รายการ
+        product_id      int, required, 	ต้องมากกว่า 0 และต้องห้ามซ้ำในเอกสารเดียวกัน
+        quantity        int, required, ต้องอยู่ระหว่าง 1–1,000,000
+
+**Example Request:**
+```json
+{
+  "warehouse_id": 1,
+  "lines": [
+    {
+      "product_id": 1,
+      "quantity": 10
+    },
+    {
+      "product_id": 2,
+      "quantity": 5
+    }
+  ]
+}
+```
+**Success Response: 201 Created**
+```json
+{
+  "id": 77,
+  "doc_no": "IS-0005",
+  "type": "issue",
+  "created_by": 1,
+  "created_at": "2026-12-08T10:34:19.4785683Z",
+  "reverses_id": null,
+  "movements": [
+    {
+      "product_id": 1,
+      "warehouse_id": 1,
+      "quantity_change": -10
+    },
+    {
+      "product_id": 2,
+      "warehouse_id": 1,
+      "quantity_change": -5
+    }
+  ]
+}
+```
+**Errors:**
+- `400 VALIDATION_ERROR` — JSON ไม่ถูกต้อง, warehouse_id ไม่ถูกต้อง, lines มีน้อยกว่า 1 หรือมากกว่า 100 รายการ, product_id ไม่ถูกต้องหรือซ้ำกัน หรือ quantity ไม่อยู่ระหว่าง 1–1,000,000
+- `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
+- `403 FORBIDDEN` — ผู้เรียกไม่มี Role admin หรือ staff
+- `404 WAREHOUSE_NOT_FOUND` — ไม่พบคลังสินค้าที่ระบุ
+- `404 PRODUCT_NOT_FOUND` — ไม่พบสินค้าที่ระบุ
+- `409 WAREHOUSE_INACTIVE` — คลังสินค้าที่ระบุถูกปิดใช้งาน
+- `409 PRODUCT_INACTIVE` — สินค้าที่ระบุถูกปิดใช้งาน
+- `409 INSUFFICIENT_STOCK` — จำนวนสินค้าในคลังไม่เพียงพอต่อการเบิก
+- `409 DOC_NO_TAKEN` — เลขที่เอกสารซ้ำ
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูล
