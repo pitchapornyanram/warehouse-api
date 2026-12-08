@@ -4,8 +4,26 @@ info:
   seq: 1
 
 http:
-  method: GET
-  url: http://localhost:8080/health
+  method: POST
+  url: http://localhost:8080/api/v1/transactions/transfer
+  headers:
+    - name: X-User-ID
+      value: "2"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "from_warehouse_id": 1,
+        "to_warehouse_id": 9,
+        "lines": [
+          {
+            "product_id": 1,
+            "quantity": 999999
+          }
+        ]
+      }
   auth: inherit
 
 settings:

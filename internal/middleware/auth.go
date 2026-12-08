@@ -46,3 +46,8 @@ func RequireRole(roles ...string) fiber.Handler {
 		return apperror.Forbidden()
 	}
 }
+
+func CurrentUser(c fiber.Ctx) *domain.User {
+	u, _ := c.Locals(userKey).(*domain.User)
+	return u
+}

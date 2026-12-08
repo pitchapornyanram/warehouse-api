@@ -1,0 +1,138 @@
+package repository
+
+import (
+	"context"
+	"errors"
+
+	"github.com/pitchapornyanram/warehouse-api/internal/domain"
+	"gorm.io/gorm"
+)
+
+type productRepository struct {
+	db *gorm.DB
+}
+
+func NewProductRepository(db *gorm.DB) domain.ProductRepository {
+	return &productRepository{
+		db: db,
+	}
+}
+
+var _ domain.ProductRepository = (*productRepository)(nil)
+
+func (r *productRepository) NextSKUNumber(
+	ctx context.Context,
+) (int64, error) {
+	var n int64
+
+	err := r.db.WithContext(ctx).
+		Raw("SELECT nextval('product_sku_seq')").
+		Scan(&n).Error
+
+	return n, err
+}
+
+func (r *productRepository) Create(
+	ctx context.Context,
+	p *domain.Product,
+) error {
+	m := productToModel(p)
+
+	if err := r.db.WithContext(ctx).Create(&m).Error; err != nil {
+		return err
+	}
+
+	p.ID = m.ID
+	return nil
+}
+
+func (r *productRepository) GetByID(
+	ctx context.Context,
+	id uint,
+) (*domain.Product, error) {
+	var m ProductModel
+
+	result := r.db.WithContext(ctx).First(&m, id)
+
+	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+
+	if result.Error != nil {
+		return nil, result.Error
+	}
+
+	return m.toDomain(), nil
+}
+
+func (r *productRepository) List(
+	ctx context.Context,
+	offset, limit int,
+) ([]domain.Product, int64, error) {
+	var models []ProductModel
+	var total int64
+
+	query := r.db.WithContext(ctx).Model(&ProductModel{})
+
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if err := query.
+		Order("id ASC").
+		Offset(offset).
+		Limit(limit).
+		Find(&models).Error; err != nil {
+		return nil, 0, err
+	}
+
+	products := make([]domain.Product, 0, len(models))
+
+	for _, m := range models {
+		products = append(products, *m.toDomain())
+	}
+
+	return products, total, nil
+}
+
+func (r *productRepository) Update(
+	ctx context.Context,
+	p *domain.Product,
+) error {
+	m := productToModel(p)
+
+	result := r.db.WithContext(ctx).
+		Model(&ProductModel{}).
+		Where("id = ?", p.ID).
+		Select(
+			"name",
+			"unit",
+			"reorder_point",
+			"is_active",
+		).
+		Updates(&m)
+
+	return result.Error
+}
+
+func productToModel(p *domain.Product) ProductModel {
+	return ProductModel{
+		ID:           p.ID,
+		SKU:          p.SKU,
+		Name:         p.Name,
+		Unit:         p.Unit,
+		ReorderPoint: p.ReorderPoint,
+		IsActive:     p.IsActive,
+	}
+}
+
+func (m *ProductModel) toDomain() *domain.Product {
+	return &domain.Product{
+		ID:           m.ID,
+		SKU:          m.SKU,
+		Name:         m.Name,
+		Unit:         m.Unit,
+		ReorderPoint: m.ReorderPoint,
+		IsActive:     m.IsActive,
+	}
+}
