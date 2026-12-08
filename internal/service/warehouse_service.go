@@ -27,7 +27,7 @@ type CreateWarehouseInput struct {
 }
 
 type UpdateWarehouseInput struct {
-	Name     string
+	Name     *string
 	IsActive *bool
 }
 
@@ -92,12 +92,6 @@ func (s *WarehouseService) Update(
 	in UpdateWarehouseInput,
 ) (*domain.Warehouse, error) {
 
-	name := strings.TrimSpace(in.Name)
-
-	if name == "" {
-		return nil, apperror.Validation("กรุณาระบุชื่อคลังสินค้า")
-	}
-
 	w, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -107,7 +101,16 @@ func (s *WarehouseService) Update(
 		return nil, apperror.WarehouseNotFound()
 	}
 
-	w.Name = name
+	if in.Name != nil {
+		name := strings.TrimSpace(*in.Name)
+
+		if name == "" {
+			return nil, apperror.Validation("กรุณาระบุชื่อคลังสินค้า")
+		}
+
+		w.Name = name
+	}
+
 	if in.IsActive != nil {
 		w.IsActive = *in.IsActive
 	}
