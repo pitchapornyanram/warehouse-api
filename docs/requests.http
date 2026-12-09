@@ -1,0 +1,271 @@
+### 1. Health Check - Success
+GET http://localhost:8080/health
+### 1. Health Check - Error: Not Found
+GET http://localhost:8080/health-invalid
+### 2. Get Profile - Success
+GET http://localhost:8080/api/v1/profile
+X-User-ID: 1
+### 2. Get Profile - Error: Unauthenticated
+GET http://localhost:8080/api/v1/profile
+
+### 3. GET/api/v1/products/
+GET http://localhost:8080/api/v1/products/
+X-User-ID: 1
+
+### 3. GET/api/v1/products/- Error UNAUTHENTICATED
+GET http://localhost:8080/api/v1/products/
+
+### 4. Get Product by ID
+GET http://localhost:8080/api/v1/products/1
+X-User-ID: 1
+
+### 4. Get Product by ID - Error PRODUCT_NOT_FOUND
+GET http://localhost:8080/api/v1/products/999
+X-User-ID: 1
+
+### 5. POST Products
+POST http://localhost:8080/api/v1/products/
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "name": "สินค้า OO",
+  "unit": "อัน",
+  "reorder_point": 50
+}
+
+### 5. POST Products- Error VALIDATION_ERROR
+POST http://localhost:8080/api/v1/products/
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "name": "สินค้า OO",
+  "unit": "อัน",
+  "reorder_point": -50
+}
+
+### 6. PUT Products
+PUT http://localhost:8080/api/v1/products/239
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "name": "สินค้า O",
+  "unit": "อัน",
+  "reorder_point": 55
+}
+
+### 6. PUT Products- ErrorPRODUCT_NOT_FOUND
+PUT http://localhost:8080/api/v1/products/999
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "name": "สินค้า O",
+  "unit": "อัน",
+  "reorder_point": 55
+}
+
+### 7. Get List Warehouses
+GET http://localhost:8080/api/v1/warehouses/
+X-User-ID: 1
+
+#### 7. Get List Warehouses - Error VALIDATION_ERROR
+GET http://localhost:8080/api/v1/warehouses/?page=1&page_size=500
+X-User-ID: 1
+
+### 8. Get Warehouse by ID
+GET http://localhost:8080/api/v1/warehouses/1
+X-User-ID: 1
+#### 8. Get Warehouse by ID - Error WAREHOUSE_NOT_FOUND
+GET http://localhost:8080/api/v1/warehouses/999
+X-User-ID: 2
+
+### 9. POST Warehouses
+POST http://localhost:8080/api/v1/warehouses/
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "code": "WH-G",
+  "name": "คลังสินค้า 2",
+  "is_active": true
+}
+### 9. POST Warehouses - Error FORBIDDEN
+POST http://localhost:8080/api/v1/warehouses/ 
+X-User-ID: 4
+Content-Type: application/json
+
+{
+  "code": "WH-G",
+  "name": "คลังสินค้า 2",
+  "is_active": true
+}      
+
+### 10. PUT Warehouses
+PUT http://localhost:8080/api/v1/warehouses/53
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "name": "คลังสาขา 5",
+  "is_active": true
+}  
+### 10.PUT Warehouses - ERROR WAREHOUSE_NOT_FOUND
+PUT http://localhost:8080/api/v1/warehouses/999
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "name": "คลังสาขา 5",
+  "is_active": true
+} 
+
+### 11.POST transactions/receive
+POST  http://localhost:8080/api/v1/transactions/receive
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "warehouse_id": 1,
+  "lines": [
+    {
+      "product_id": 1,
+      "quantity": 10
+    }
+  ]
+}
+### 11.POST transactions/receive -ERROR WAREHOUSE_INACTIVE
+POST  http://localhost:8080/api/v1/transactions/receive
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "warehouse_id": 999,
+  "lines": [
+    {
+      "product_id": 1,
+      "quantity": 10
+    }
+  ]
+}
+
+### 12. POST transactions/issue
+POST  http://localhost:8080/api/v1/transactions/issue
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "warehouse_id": 1,
+  "lines": [
+    {
+      "product_id": 1,
+      "quantity": 10
+    }
+  ]
+}
+
+### 12. POST transactions/issue ERROR WAREHOUSE_NOT_FOUND
+POST  http://localhost:8080/api/v1/transactions/issue
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "warehouse_id": 999,
+  "lines": [
+    {
+      "product_id": 1,
+      "quantity": 10
+    }
+  ]
+}
+
+### 13.POST transactions/transfer
+POST  http://localhost:8080/api/v1/transactions/transfer
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "from_warehouse_id": 1,
+  "to_warehouse_id": 43,
+  "lines": [
+    {
+      "product_id": 8,
+      "quantity": 10
+    }
+  ]
+}
+### 13.POST transactions/transfer ERROR VALIDATION_ERROR
+POST  http://localhost:8080/api/v1/transactions/transfer
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "from_warehouse_id": 1,
+  "to_warehouse_id": 1,
+  "lines": [
+    {
+      "product_id": 8,
+      "quantity": 10
+    }
+  ]
+}
+
+### 14.POST transactions/adjust
+POST  http://localhost:8080/api/v1/transactions/adjust
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "warehouse_id": 1,
+  "lines": [
+    {
+      "product_id": 1,
+      "actual_quantity": 100
+    }
+  ]
+}
+
+### 14.POST transactions/adjust ERROR PRODUCT_INACTIVE
+POST  http://localhost:8080/api/v1/transactions/adjust
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "warehouse_id": 1,
+  "lines": [
+    {
+      "product_id": 33,
+      "actual_quantity": 100
+    }
+  ]
+}
+
+### 15. POST /api/v1/transactions/:id/reversal
+POST  http://localhost:8080/api/v1/transactions/89/reversal
+X-User-ID: 1
+
+### 15. POST /api/v1/transactions/:id/reversal ERROR ALREADY_REVERSED
+POST  http://localhost:8080/api/v1/transactions/89/reversal
+X-User-ID: 1
+
+### 16. GET stock-balances
+GET http://localhost:8080/api/v1/stock-balances/?warehouse_id=1
+X-User-ID: 1
+### 16. List Stock Balances - ERROR VALIDATION_ERROR
+GET http://localhost:8080/api/v1/stock-balances/?warehouse_id=-1
+X-User-ID: 1
+
+### 17. GET movements
+GET http://localhost:8080/api/v1/movements/?warehouse_id=1
+X-User-ID: 1
+### 17. GET movements - ERROR VALIDATION_ERROR
+GET http://localhost:8080/api/v1/movements/?from=09-12-2026
+X-User-ID: 1
+
+### 18. GET low-stock
+GET http://localhost:8080/api/v1/low-stock/
+X-User-ID: 1
+### 18. GET movements - ERROR UNAUTHENTICATED
+GET http://localhost:8080/api/v1/low-stock/
