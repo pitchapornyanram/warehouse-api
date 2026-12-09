@@ -85,7 +85,7 @@ GET /api/v1/products/?page=1&page_size=20
 | `PRODUCT_INACTIVE` | 409 | สินค้าถูกปิดใช้งาน |
 | `WAREHOUSE_INACTIVE` | 409 | คลังสินค้าถูกปิดใช้งาน |
 | `ALREADY_REVERSED` | 409 | เอกสารถูกทำ Reversal ไปแล้ว หรือไม่สามารถทำ Reversal ซ้ำได้ |
-| `BAD_REQUEST` | ตาม Fiber Error | ข้อผิดพลาดจาก Fiber ที่ไม่ได้กำหนด Error Code เฉพาะไว้ |
+| `BAD_REQUEST` | ตาม Fiber Error | ข้อผิดพลาดจาก Fiber ที่ไม่ได้กำหนด Error Code เฉพาะไว้ โดยใช้ HTTP Status Code จาก Fiber Error โดยตรง |
 | `INTERNAL_ERROR` | 500 | เกิดข้อผิดพลาดภายในระบบที่ไม่คาดคิด |
 
 **หมายเหตุ**
@@ -230,7 +230,7 @@ GET /api/v1/products/?page=1&page_size=20
 - Body :
     `name`       string required, 	ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
 	`unit`       string required, ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
-	`ReorderPoint` int    Optional, ต้องมีค่าตั้งแต่ 0 ขึ้นไป หากไม่ส่งค่าจะใช้ 0
+	`reorder_point` int    Optional, ต้องมีค่าตั้งแต่ 0 ขึ้นไป หากไม่ส่งค่าจะใช้ 0
 ไม่ต้องส่ง id, sku และ is_active เพราะระบบกำหนดค่าเหล่านี้ให้อัตโนมัติ
 **Example Request:**
 ```json
@@ -247,7 +247,7 @@ GET /api/v1/products/?page=1&page_size=20
   "sku": "P1007",
   "name": "สินค้า M",
   "unit": "กระป๋อง",
-  "reorder_point": 0,
+  "reorder_point": 20,
   "is_active": true
 }
 ```
@@ -273,8 +273,8 @@ GET /api/v1/products/?page=1&page_size=20
 - Body :
     `name`         string     Optional, หากส่งมา ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
 	`unit`         string     Optional, หากส่งมา ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
-	`reorderPoint` int        Optional, หากส่งมา ต้องมีค่าตั้งแต่ 0 ขึ้นไป
-	`isActive`     bool       Optional, สามารถส่ง true หรือ false ได้
+	`reorder_point` int        Optional, หากส่งมา ต้องมีค่าตั้งแต่ 0 ขึ้นไป
+	`is_active`     bool       Optional, สามารถส่ง true หรือ false ได้
 
 หมายเหตุ:
 - หากไม่ส่ง Field ใดมา จะคงค่าเดิมของ Field นั้นไว้
@@ -796,8 +796,8 @@ GET /api/v1/products/?page=1&page_size=20
 - `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
 - `403 FORBIDDEN` — ผู้เรียกไม่มี Role admin หรือ staff
 - `404 DOCUMENT_NOT_FOUND` — ไม่พบเอกสารต้นฉบับที่ระบุ
-- `409 ALREADY_REVERSED — ` — เอกสารต้นฉบับถูก Reversal ไปแล้ว หรือเป็นเอกสารประเภท Reversal
-- `409 INSUFFICIENT_STOCK — ` — จำนวนสินค้าในคลังไม่เพียงพอสำหรับการย้อนรายการ
+- `409 ALREADY_REVERSED ` — เอกสารต้นฉบับถูก Reversal ไปแล้ว หรือเป็นเอกสารประเภท Reversal
+- `409 INSUFFICIENT_STOCK ` — จำนวนสินค้าในคลังไม่เพียงพอสำหรับการย้อนรายการ
 - `409 DOC_NO_TAKEN` — เลขที่เอกสารซ้ำ
 - `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูล
 

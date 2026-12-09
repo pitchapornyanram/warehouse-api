@@ -30,8 +30,8 @@
 ## 2. Constraints และเหตุผล
 
 **2.1 Unique Constraints**
-- users.email: ป้องกันไม่ให้ผู้ใช้งานหลายคนใช้ Email ซ้ำกัน (หากมีฟิลด์นี้ใน Schema)
-products.sku: ป้องกันไม่ให้สินค้าหลายรายการมี SKU ซ้ำกัน
+- users.email: ป้องกันไม่ให้ผู้ใช้งานหลายคนใช้ Email ซ้ำกัน
+- products.sku: ป้องกันไม่ให้สินค้าหลายรายการมี SKU ซ้ำกัน
 - warehouses.code: ป้องกันไม่ให้คลังหลายแห่งมีรหัสซ้ำกัน
 - stock_documents.doc_no: ป้องกันไม่ให้เอกสารหลายฉบับมีเลขที่เอกสารซ้ำกัน
 - stock_documents.reverses_id: ป้องกันไม่ให้เอกสารใบเดียวถูกย้อนรายการมากกว่าหนึ่งครั้ง
@@ -69,15 +69,7 @@ Foreign Key ทุกตัวกำหนด ON UPDATE CASCADE และ ON DEL
 
 - stock_movements.warehouse_id อ้างอิง warehouses.id เพื่อป้องกันการบันทึกการเคลื่อนไหวของคลังที่ไม่มีอยู่
 
-
-
 ## 3. Indexes
-
-Index คือโครงสร้างที่ช่วยให้ฐานข้อมูลค้นหาข้อมูลได้รวดเร็วขึ้น โดยแบ่งออกเป็น 2 ประเภท ได้แก่ Unique Index และ Regular Index
-
-
-## 3. Indexes
-
 Index คือโครงสร้างที่ช่วยให้ฐานข้อมูลค้นหาข้อมูลได้รวดเร็วขึ้น โดยแบ่งออกเป็น 2 ประเภท ได้แก่ Unique Index และ Regular Index
 
 ### 3.1 Unique Index
