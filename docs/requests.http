@@ -132,11 +132,11 @@ X-User-ID: 1
 Content-Type: application/json
 
 {
-  "warehouse_id": 1,
+  "warehouse_id": 9,
   "lines": [
     {
-      "product_id": 1,
-      "quantity": 10
+      "product_id": 3,
+      "quantity": 15
     }
   ]
 }
@@ -273,3 +273,8 @@ GET http://localhost:8080/api/v1/low-stock/
 X-User-ID: 1
 ### 18. GET movements - ERROR UNAUTHENTICATED
 GET http://localhost:8080/api/v1/low-stock/
+
+### 19. GET USERS
+GET http://localhost:8080/api/v1/users
+### 19. GET USERS - ERROR UNAUTHENTICATED
+GET http://localhost:8080/api/v1/users-invalid

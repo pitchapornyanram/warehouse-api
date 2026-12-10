@@ -102,9 +102,11 @@ func (h *ProductHandler) List(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	q := c.Query("q")
 
 	products, total, err := h.svc.List(
 		c.Context(),
+		q,
 		params.Offset(),
 		params.PageSize,
 	)

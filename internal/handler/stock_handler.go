@@ -61,13 +61,15 @@ type documentResponse struct {
 }
 
 type stockBalanceResponse struct {
-	ProductID     uint   `json:"product_id"`
-	ProductSKU    string `json:"product_sku"`
-	ProductName   string `json:"product_name"`
-	WarehouseID   uint   `json:"warehouse_id"`
-	WarehouseCode string `json:"warehouse_code"`
-	WarehouseName string `json:"warehouse_name"`
-	Quantity      int    `json:"quantity"`
+	ProductID           uint   `json:"product_id"`
+	ProductSKU          string `json:"product_sku"`
+	ProductName         string `json:"product_name"`
+	ProductUnit         string `json:"unit"`
+	WarehouseID         uint   `json:"warehouse_id"`
+	WarehouseCode       string `json:"warehouse_code"`
+	WarehouseName       string `json:"warehouse_name"`
+	Quantity            int    `json:"quantity"`
+	ProductReorderPoint int    `json:"reorder_point"`
 }
 type stockMovementResponse struct {
 	MovementID     uint      `json:"movement_id"`
@@ -82,6 +84,7 @@ type stockMovementResponse struct {
 	WarehouseName  string    `json:"warehouse_name"`
 	QuantityChange int       `json:"quantity_change"`
 	CreatedAt      time.Time `json:"created_at"`
+	IsReversed     bool      `json:"is_reversed"`
 }
 
 func toDocumentResponse(d domain.PostedDocument) documentResponse {
@@ -255,13 +258,15 @@ func (h *StockHandler) Reverse(c fiber.Ctx) error {
 
 func toStockBalanceResponse(b domain.StockBalanceView) stockBalanceResponse {
 	return stockBalanceResponse{
-		ProductID:     b.ProductID,
-		ProductSKU:    b.ProductSKU,
-		ProductName:   b.ProductName,
-		WarehouseID:   b.WarehouseID,
-		WarehouseCode: b.WarehouseCode,
-		WarehouseName: b.WarehouseName,
-		Quantity:      b.Quantity,
+		ProductID:           b.ProductID,
+		ProductSKU:          b.ProductSKU,
+		ProductName:         b.ProductName,
+		ProductUnit:         b.ProductUnit,
+		WarehouseID:         b.WarehouseID,
+		WarehouseCode:       b.WarehouseCode,
+		WarehouseName:       b.WarehouseName,
+		Quantity:            b.Quantity,
+		ProductReorderPoint: b.ProductReorderPoint,
 	}
 }
 func toStockMovementResponse(m domain.StockMovementView) stockMovementResponse {
@@ -278,6 +283,7 @@ func toStockMovementResponse(m domain.StockMovementView) stockMovementResponse {
 		WarehouseName:  m.WarehouseName,
 		QuantityChange: m.QuantityChange,
 		CreatedAt:      m.CreatedAt,
+		IsReversed:     m.IsReversed,
 	}
 }
 
@@ -352,6 +358,18 @@ func (h *StockHandler) ListMovements(c fiber.Ctx) error {
 		return err
 	}
 
+	// อ่านและตรวจสอบ product_id
+	var productID *uint
+	if raw := c.Query("product_id"); raw != "" {
+		id, err := strconv.ParseUint(raw, 10, 64)
+		if err != nil || id == 0 {
+			return apperror.Validation("product_id ต้องเป็นจำนวนเต็มบวก")
+		}
+
+		value := uint(id)
+		productID = &value
+	}
+
 	var from *time.Time
 	if raw := c.Query("from"); raw != "" {
 		date, err := time.ParseInLocation("2006-01-02", raw, loc)
@@ -400,6 +418,7 @@ func (h *StockHandler) ListMovements(c fiber.Ctx) error {
 	filter := domain.StockMovementFilter{
 		From:        from,
 		To:          to,
+		ProductID:   productID,
 		WarehouseID: warehouseID,
 		Offset:      page.Offset(),
 		Limit:       page.PageSize,

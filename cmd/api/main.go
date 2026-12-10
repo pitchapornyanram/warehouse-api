@@ -44,8 +44,17 @@ func main() {
 	// 5. Health Route
 	app.Get("/health", handler.Health) // ไม่ต้องผ่าน auth เพื่อให้ตรวจระบบได้
 
-	// 6. สร้าง User Repository สำหรับ Auth
+	// 6. สร้าง User Repository
 	userRepo := repository.NewUserRepository(db)
+
+	// 7. สร้าง User Service และ Handler
+	userSvc := service.NewUserService(userRepo)
+	userHandler := handler.NewUserHandler(userSvc)
+
+	// 8. Public Route: ไม่ต้องผ่าน Authentication
+	app.Get("/api/v1/users", userHandler.List)
+
+	// 9. Protected Route: ต้องผ่าน Authentication
 	api := app.Group(
 		"/api/v1",
 		middleware.Auth(userRepo),

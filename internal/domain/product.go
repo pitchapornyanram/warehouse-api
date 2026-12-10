@@ -5,7 +5,7 @@ import "context"
 type ProductRepository interface {
 	Create(ctx context.Context, p *Product) error
 	GetByID(ctx context.Context, id uint) (*Product, error)
-	List(ctx context.Context, offset, limit int) ([]Product, int64, error)
+	List(ctx context.Context, q string, offset, limit int) ([]Product, int64, error)
 	Update(ctx context.Context, p *Product) error
 }
 

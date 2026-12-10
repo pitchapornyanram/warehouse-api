@@ -101,18 +101,21 @@ type StockBalanceFilter struct {
 }
 
 type StockBalanceView struct {
-	ProductID     uint
-	ProductSKU    string
-	ProductName   string
-	WarehouseID   uint
-	WarehouseCode string
-	WarehouseName string
-	Quantity      int
+	ProductID           uint
+	ProductSKU          string
+	ProductName         string
+	ProductUnit         string
+	WarehouseID         uint
+	WarehouseCode       string
+	WarehouseName       string
+	Quantity            int
+	ProductReorderPoint int
 }
 
 type StockMovementFilter struct {
 	From        *time.Time //From และ To เป็น Pointer เพราะผู้ใช้อาจไม่ส่งวันที่มาก็ได้
 	To          *time.Time
+	ProductID   *uint
 	WarehouseID *uint //เป็น Pointer เพราะผู้ใช้อาจไม่กรองคลังสินค้า
 	Offset      int   //Offset and Limit ใช้สำหรับ Pagination
 	Limit       int
@@ -130,6 +133,7 @@ type StockMovementView struct {
 	WarehouseName  string
 	QuantityChange int
 	CreatedAt      time.Time
+	IsReversed     bool
 }
 
 type LowStockView struct {
