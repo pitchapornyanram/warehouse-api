@@ -20,13 +20,6 @@ func Migrate(db *gorm.DB) error {
 		return err
 	}
 
-	// Sequence สำหรับสร้าง Product SKU
-	if err := db.Exec(
-		"CREATE SEQUENCE IF NOT EXISTS product_sku_seq START WITH 1000",
-	).Error; err != nil {
-		return err
-	}
-
 	// Sequence สำหรับสร้างเลขเอกสารแยกตามประเภท
 	documentSequences := []string{
 		"stock_receive_seq",

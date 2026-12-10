@@ -28,6 +28,7 @@ type createWarehouseRequest struct {
 }
 
 type updateWarehouseRequest struct {
+	Code     *string `json:"code"`
 	Name     *string `json:"name"`
 	IsActive *bool   `json:"is_active"`
 }
@@ -132,6 +133,7 @@ func (h *WarehouseHandler) Update(c fiber.Ctx) error {
 		c.Context(),
 		uint(id),
 		service.UpdateWarehouseInput{
+			Code:     req.Code,
 			Name:     req.Name,
 			IsActive: req.IsActive,
 		},

@@ -2,7 +2,7 @@ package service
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"strings"
 
 	"github.com/pitchapornyanram/warehouse-api/internal/apperror"
@@ -22,12 +22,14 @@ func NewProductService(
 }
 
 type CreateProductInput struct {
+	SKU          string
 	Name         string
 	Unit         string
 	ReorderPoint int
 }
 
 type UpdateProductInput struct {
+	SKU          *string
 	Name         *string
 	Unit         *string
 	ReorderPoint *int
@@ -38,6 +40,10 @@ func (s *ProductService) Create(
 	ctx context.Context,
 	in CreateProductInput,
 ) (*domain.Product, error) {
+
+	if strings.TrimSpace(in.SKU) == "" {
+		return nil, apperror.Validation("กรุณาระบุรหัสสินค้า")
+	}
 
 	if strings.TrimSpace(in.Name) == "" {
 		return nil, apperror.Validation("กรุณาระบุชื่อสินค้า")
@@ -53,15 +59,8 @@ func (s *ProductService) Create(
 		)
 	}
 
-	n, err := s.repo.NextSKUNumber(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	sku := fmt.Sprintf("P%d", n)
-
 	p := &domain.Product{
-		SKU:          sku,
+		SKU:          strings.TrimSpace(in.SKU),
 		Name:         strings.TrimSpace(in.Name),
 		Unit:         strings.TrimSpace(in.Unit),
 		ReorderPoint: in.ReorderPoint,
@@ -69,6 +68,9 @@ func (s *ProductService) Create(
 	}
 
 	if err := s.repo.Create(ctx, p); err != nil {
+		if errors.Is(err, domain.ErrDuplicateSKU) {
+			return nil, apperror.SKUAlreadyExists()
+		}
 		return nil, err
 	}
 
@@ -114,6 +116,13 @@ func (s *ProductService) Update(
 		return nil, apperror.ProductNotFound()
 	}
 
+	if in.SKU != nil {
+		if strings.TrimSpace(*in.SKU) == "" {
+			return nil, apperror.Validation("กรุณาระบุรหัสสินค้า")
+		}
+		p.SKU = strings.TrimSpace(*in.SKU)
+	}
+
 	// 2. แก้ไขชื่อ เฉพาะเมื่อผู้ใช้ส่งมา
 	if in.Name != nil {
 		if strings.TrimSpace(*in.Name) == "" {
@@ -147,6 +156,9 @@ func (s *ProductService) Update(
 
 	// 6. บันทึกข้อมูล
 	if err := s.repo.Update(ctx, p); err != nil {
+		if errors.Is(err, domain.ErrDuplicateSKU) {
+			return nil, apperror.SKUAlreadyExists()
+		}
 		return nil, err
 	}
 

@@ -27,6 +27,7 @@ type CreateWarehouseInput struct {
 }
 
 type UpdateWarehouseInput struct {
+	Code     *string
 	Name     *string
 	IsActive *bool
 }
@@ -86,6 +87,7 @@ func (s *WarehouseService) List(
 	return s.repo.List(ctx, offset, limit)
 }
 
+
 func (s *WarehouseService) Update(
 	ctx context.Context,
 	id uint,
@@ -99,6 +101,16 @@ func (s *WarehouseService) Update(
 
 	if w == nil {
 		return nil, apperror.WarehouseNotFound()
+	}
+
+	if in.Code != nil {
+		code := strings.TrimSpace(*in.Code)
+
+		if code == "" {
+			return nil, apperror.Validation("กรุณาระบุรหัสคลังสินค้า")
+		}
+
+		w.Code = code
 	}
 
 	if in.Name != nil {
@@ -116,8 +128,12 @@ func (s *WarehouseService) Update(
 	}
 
 	if err := s.repo.Update(ctx, w); err != nil {
+		if errors.Is(err, domain.ErrDuplicateWarehouseCode) {
+			return nil, apperror.WarehouseCodeTaken()
+		}
 		return nil, err
 	}
 
 	return w, nil
 }
+

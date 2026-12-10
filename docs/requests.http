@@ -29,7 +29,8 @@ X-User-ID: 1
 Content-Type: application/json
 
 {
-  "name": "สินค้า OO",
+    "sku": "P012",
+  "name": "สินค้า Y",
   "unit": "อัน",
   "reorder_point": 50
 }
@@ -40,6 +41,7 @@ X-User-ID: 1
 Content-Type: application/json
 
 {
+    "sku": "P012",
   "name": "สินค้า OO",
   "unit": "อัน",
   "reorder_point": -50
@@ -51,9 +53,10 @@ X-User-ID: 1
 Content-Type: application/json
 
 {
-  "name": "สินค้า O",
-  "unit": "อัน",
-  "reorder_point": 55
+    "sku": "P015",
+    "name": "สินค้า O2",
+    "unit": "อัน",
+    "reorder_point": 55
 }
 
 ### 6. PUT Products- ErrorPRODUCT_NOT_FOUND
@@ -92,13 +95,13 @@ Content-Type: application/json
   "name": "คลังสินค้า 2",
   "is_active": true
 }
-### 9. POST Warehouses - Error FORBIDDEN
+### 9. POST Warehouses - Error WAREHOUSE_CODE_TAKEN
 POST http://localhost:8080/api/v1/warehouses/ 
-X-User-ID: 4
+X-User-ID: 1
 Content-Type: application/json
 
 {
-  "code": "WH-G",
+  "code": "WH-A",
   "name": "คลังสินค้า 2",
   "is_active": true
 }      
@@ -109,6 +112,7 @@ X-User-ID: 1
 Content-Type: application/json
 
 {
+    "code":"WH-FF",
   "name": "คลังสาขา 5",
   "is_active": true
 }  
