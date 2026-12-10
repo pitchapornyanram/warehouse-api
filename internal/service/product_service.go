@@ -95,9 +95,12 @@ func (s *ProductService) Get(
 
 func (s *ProductService) List(
 	ctx context.Context,
+	q string,
 	offset, limit int,
 ) ([]domain.Product, int64, error) {
-	return s.repo.List(ctx, offset, limit)
+	q = strings.TrimSpace(q)
+
+	return s.repo.List(ctx, q, offset, limit)
 }
 
 func (s *ProductService) Update(

@@ -37,3 +37,28 @@ func (r *userRepository) GetByID(ctx context.Context, id uint) (*domain.User, er
 	}
 	return &domain.User{ID: m.ID, Name: m.Name, Email: m.Email, Role: m.Role}, nil
 }
+
+func (r *userRepository) GetAll(ctx context.Context) ([]*domain.User, error) {
+	var models []UserModel
+
+	err := r.db.WithContext(ctx).
+		Order("id ASC").
+		Find(&models).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	users := make([]*domain.User, 0, len(models))
+
+	for _, m := range models {
+		users = append(users, &domain.User{
+			ID:    m.ID,
+			Name:  m.Name,
+			Email: m.Email,
+			Role:  m.Role,
+		})
+	}
+
+	return users, nil
+}

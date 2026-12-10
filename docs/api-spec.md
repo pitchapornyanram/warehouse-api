@@ -84,6 +84,7 @@ GET /api/v1/products/?page=1&page_size=20
 | `DOC_NO_TAKEN` | 409 | เลขที่เอกสารซ้ำ |
 | `PRODUCT_INACTIVE` | 409 | สินค้าถูกปิดใช้งาน |
 | `WAREHOUSE_INACTIVE` | 409 | คลังสินค้าถูกปิดใช้งาน |
+| `SKU_ALREADY_EXISTS` | 409 | รหัสสินค้าซ้ำ |
 | `ALREADY_REVERSED` | 409 | เอกสารถูกทำ Reversal ไปแล้ว หรือไม่สามารถทำ Reversal ซ้ำได้ |
 | `BAD_REQUEST` | ตาม Fiber Error | ข้อผิดพลาดจาก Fiber ที่ไม่ได้กำหนด Error Code เฉพาะไว้ โดยใช้ HTTP Status Code จาก Fiber Error โดยตรง |
 | `INTERNAL_ERROR` | 500 | เกิดข้อผิดพลาดภายในระบบที่ไม่คาดคิด |
@@ -148,13 +149,14 @@ GET /api/v1/products/?page=1&page_size=20
 ### 4.3.3 List Products
 **Method:** GET
 **Path:** `/api/v1/products/`
-**Description:** ดึงรายการสินค้าทั้งหมดในระบบ โดยรองรับ Pagination และแสดงทั้งสินค้าที่ Active และ Inactive
+**Description:** ดึงรายการสินค้าทั้งหมดในระบบ โดยรองรับการค้นหาจาก SKU หรือชื่อสินค้า (ไม่แยกตัวพิมพ์เล็กและตัวพิมพ์ใหญ่) และรองรับ Pagination รวมถึงแสดงทั้งสินค้าที่ Active และ Inactive
 **Role:** admin, staff
 **Headers:**
 - `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
 **Path Parameters:**
 - ไม่มี
 **Query Parameters:**
+- `q`: string, optional, คำค้นหาจาก SKU หรือชื่อสินค้า หากไม่ส่งจะแสดงสินค้าทั้งหมด
 - `page`: integer, optional, default 1, ต้องมีค่าตั้งแต่ 1 ขึ้นไป
 - `page_size`: integer, optional, default 20, ต้องมีค่าระหว่าง 1–100
 **Request Body:**
@@ -832,10 +834,12 @@ GET /api/v1/products/?page=1&page_size=20
       "product_id": 1,
       "product_sku": "P001",
       "product_name": "สินค้า A",
+      "unit": "ชิ้น",
       "warehouse_id": 1,
       "warehouse_code": "WH-A",
       "warehouse_name": "คลังหลัก",
-      "quantity": 60
+      "quantity": 90,
+      "reorder_point": 10
     }
   ],
   "page": 1,
@@ -852,7 +856,7 @@ GET /api/v1/products/?page=1&page_size=20
 ### 4.3.17	GET movements
 **Method:** GET
 **Path:** `/api/v1/movements/`
-**Description:** แสดงประวัติการเคลื่อนไหวของสินค้า เช่น การรับสินค้าเข้า การเบิกสินค้าออก การโอนสินค้า การปรับยอด และการ Reversal โดยสามารถกรองข้อมูลตามช่วงวันที่และคลังสินค้า พร้อมรองรับ Pagination
+**Description:** แสดงประวัติการเคลื่อนไหวของสินค้า เช่น การรับสินค้าเข้า การเบิกสินค้าออก การโอนสินค้า การปรับยอด และการ Reversal โดยสามารถกรองข้อมูลตามช่วงวันที่ สินค้า และคลังสินค้า พร้อมรองรับ Pagination
 **Role:** admin, staff
 **Headers:**
 - `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
@@ -861,6 +865,7 @@ GET /api/v1/products/?page=1&page_size=20
 **Query Parameters:**
 - `from`: date, optional, วันที่เริ่มต้นที่ต้องการค้นหา ต้องอยู่ในรูปแบบ YYYY-MM-DD
 - `to`: date, optional, วันที่สิ้นสุดที่ต้องการค้นหา ต้องอยู่ในรูปแบบ YYYY-MM-DD
+- `product_id`: integer, optional, ใช้กรองประวัติตาม ID ของสินค้า ต้องเป็นจำนวนเต็มบวก
 - `warehouse_id`: integer, optional, ใช้กรองตาม ID ของคลังสินค้า หากระบุต้องเป็นจำนวนเต็มบวก
 - `page`: integer, optional, default 1, ต้องมีค่าตั้งแต่ 1 ขึ้นไป
 - `page_size`: integer, optional, จำนวนรายการต่อหน้า ค่าเริ่มต้น 20 และสูงสุด 100
@@ -882,7 +887,8 @@ GET /api/v1/products/?page=1&page_size=20
       "warehouse_code": "WH-A",
       "warehouse_name": "คลังหลัก",
       "quantity_change": -25,
-      "created_at": "2026-11-14T21:00:00+07:00"
+      "created_at": "2026-11-14T21:00:00+07:00",
+      "is_reversed": false
     }
   ],
   "page": 1,
@@ -891,7 +897,7 @@ GET /api/v1/products/?page=1&page_size=20
 }
 ```
 **Errors:**
-- `400 VALIDATION_ERROR` — from หรือ to ไม่อยู่ในรูปแบบ YYYY-MM-DD, from มากกว่า to หรือ warehouse_id ไม่ใช่จำนวนเต็มบวก
+- `400 VALIDATION_ERROR` — from หรือ to ไม่อยู่ในรูปแบบ YYYY-MM-DD, from มากกว่า to หรือ warehouse_id ไม่ใช่จำนวนเต็มบวก, product_id ไม่ใช่จำนวนเต็มบวก หรือค่า Pagination ไม่ถูกต้อง
 - `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
 - `403 FORBIDDEN` — ผู้ใช้ไม่มี Role ที่ได้รับอนุญาต (admin หรือ staff)
 - `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูล
@@ -936,3 +942,39 @@ GET /api/v1/products/?page=1&page_size=20
 - `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
 - `403 FORBIDDEN` — ผู้ใช้ไม่มี Role ที่ได้รับอนุญาต (admin หรือ staff)
 - `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูล
+
+
+### 4.3.19 Get All Users
+**Method:** GET
+**Path:** `/api/v1/users`
+**Description:** ดึงรายชื่อผู้ใช้ทั้งหมดในระบบ เพื่อให้ Frontend เลือกผู้ใช้ก่อนเรียก API อื่น
+**Role:** ไม่ต้องยืนยันตัวตน (Public Endpoint)
+**Headers:**
+- ไม่มี
+**Path Parameters:**
+- ไม่มี
+**Query Parameters:**
+- ไม่มี
+**Request Body:**
+- ไม่มี
+**Success Response: 200 OK**
+```json
+{
+  "data": [
+    {
+      "email": "admin1@example.com",
+      "id": 1,
+      "name": "Admin 1",
+      "role": "admin"
+    },
+    {
+      "email": "staff1@example.com",
+      "id": 3,
+      "name": "Staff 1",
+      "role": "staff"
+    }
+  ]
+}
+```
+**Errors:**
+- `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ

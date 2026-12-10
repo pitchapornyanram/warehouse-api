@@ -16,4 +16,5 @@ type User struct {
 
 type UserRepository interface {
 	GetByID(ctx context.Context, id uint) (*User, error)
+	GetAll(ctx context.Context) ([]*User, error)
 }

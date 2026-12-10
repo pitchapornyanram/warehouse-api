@@ -4,20 +4,18 @@ info:
   seq: 1
 
 http:
-  method: PUT
-  url: http://localhost:8080/api/v1/warehouses/13
+  method: GET
+  url: http://localhost:8080/api/v1/users
   headers:
     - name: X-User-ID
       value: "1"
+      disabled: true
     - name: Content-Type
       value: application/json
+      disabled: true
   body:
     type: json
-    data: |-
-      {
-        "name": "",
-        "is_active": true
-      }
+    data: ""
   auth: inherit
 
 settings:

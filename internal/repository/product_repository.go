@@ -58,6 +58,7 @@ func (r *productRepository) GetByID(
 
 func (r *productRepository) List(
 	ctx context.Context,
+	q string,
 	offset, limit int,
 ) ([]domain.Product, int64, error) {
 	var models []ProductModel
@@ -65,10 +66,22 @@ func (r *productRepository) List(
 
 	query := r.db.WithContext(ctx).Model(&ProductModel{})
 
+	// ค้นหาจาก SKU หรือชื่อสินค้า
+	if q != "" {
+		keyword := "%" + q + "%"
+		query = query.Where(
+			"sku ILIKE ? OR name ILIKE ?",
+			keyword,
+			keyword,
+		)
+	}
+
+	// นับจำนวนสินค้าที่ตรงกับคำค้นหา ก่อนแบ่งหน้า
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 
+	// ดึงข้อมูลตาม Pagination
 	if err := query.
 		Order("id ASC").
 		Offset(offset).

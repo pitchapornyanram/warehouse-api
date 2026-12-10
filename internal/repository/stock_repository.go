@@ -161,9 +161,11 @@ func (r *stockRepository) ListStockBalances(
 			sb.product_id AS product_id,
 			p.sku AS product_sku,
 			p.name AS product_name,
+			p.unit AS product_unit,
 			sb.warehouse_id AS warehouse_id,
 			w.code AS warehouse_code,
 			w.name AS warehouse_name,
+			p.reorder_point AS product_reorder_point,
 			sb.quantity AS quantity
 		`).
 		Order("sb.product_id ASC, sb.warehouse_id ASC").
@@ -227,6 +229,10 @@ func (r *stockRepository) ListStockMovements(
 			query = query.Where("sm.created_at <= ?", *filter.To)
 		}
 
+		if filter.ProductID != nil {
+			query = query.Where("sm.product_id = ?", *filter.ProductID)
+		}
+
 		if filter.WarehouseID != nil {
 			query = query.Where("sm.warehouse_id = ?", *filter.WarehouseID)
 		}
@@ -256,7 +262,12 @@ func (r *stockRepository) ListStockMovements(
 			w.code AS warehouse_code,
 			w.name AS warehouse_name,
 			sm.quantity_change AS quantity_change,
-			sm.created_at AS created_at
+			sm.created_at AS created_at,
+			EXISTS (
+				SELECT 1
+				FROM stock_documents AS reversal
+				WHERE reversal.reverses_id = sd.id
+			) AS is_reversed
 		`).
 		Order("sm.created_at DESC, sm.id DESC").
 		Offset(filter.Offset).
