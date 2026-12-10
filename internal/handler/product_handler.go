@@ -24,16 +24,18 @@ func NewProductHandler(
 }
 
 type createProductRequest struct {
+	SKU          string `json:"sku"`
 	Name         string `json:"name"`
 	Unit         string `json:"unit"`
 	ReorderPoint int    `json:"reorder_point"`
 }
 
 type updateProductRequest struct {
-    Name         *string `json:"name"`
-    Unit         *string `json:"unit"`
-    ReorderPoint *int    `json:"reorder_point"`
-    IsActive     *bool   `json:"is_active"`
+	SKU          *string `json:"sku"`
+	Name         *string `json:"name"`
+	Unit         *string `json:"unit"`
+	ReorderPoint *int    `json:"reorder_point"`
+	IsActive     *bool   `json:"is_active"`
 }
 
 type productResponse struct {
@@ -66,6 +68,7 @@ func (h *ProductHandler) Create(c fiber.Ctx) error {
 	p, err := h.svc.Create(
 		c.Context(),
 		service.CreateProductInput{
+			SKU:          req.SKU,
 			Name:         req.Name,
 			Unit:         req.Unit,
 			ReorderPoint: req.ReorderPoint,
@@ -139,6 +142,7 @@ func (h *ProductHandler) Update(c fiber.Ctx) error {
 		c.Context(),
 		uint(id),
 		service.UpdateProductInput{
+			SKU:          req.SKU,
 			Name:         req.Name,
 			Unit:         req.Unit,
 			ReorderPoint: req.ReorderPoint,

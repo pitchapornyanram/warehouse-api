@@ -20,18 +20,6 @@ func NewProductRepository(db *gorm.DB) domain.ProductRepository {
 
 var _ domain.ProductRepository = (*productRepository)(nil)
 
-func (r *productRepository) NextSKUNumber(
-	ctx context.Context,
-) (int64, error) {
-	var n int64
-
-	err := r.db.WithContext(ctx).
-		Raw("SELECT nextval('product_sku_seq')").
-		Scan(&n).Error
-
-	return n, err
-}
-
 func (r *productRepository) Create(
 	ctx context.Context,
 	p *domain.Product,
@@ -39,6 +27,9 @@ func (r *productRepository) Create(
 	m := productToModel(p)
 
 	if err := r.db.WithContext(ctx).Create(&m).Error; err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return domain.ErrDuplicateSKU
+		}
 		return err
 	}
 
@@ -105,6 +96,7 @@ func (r *productRepository) Update(
 		Model(&ProductModel{}).
 		Where("id = ?", p.ID).
 		Select(
+			"sku",
 			"name",
 			"unit",
 			"reorder_point",
@@ -112,6 +104,9 @@ func (r *productRepository) Update(
 		).
 		Updates(&m)
 
+	if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
+		return domain.ErrDuplicateSKU
+	}
 	return result.Error
 }
 

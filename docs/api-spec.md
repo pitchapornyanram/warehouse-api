@@ -217,24 +217,26 @@ GET /api/v1/products/?page=1&page_size=20
 ### 4.3.5 POST Products
 **Method:** POST
 **Path:** `/api/v1/products/`
-**Description:** สร้างสินค้าใหม่ โดยระบบสร้าง SKU ให้อัตโนมัติจาก Sequence ของฐานข้อมูล
+**Description:** สร้างสินค้าใหม่ โดยผู้ใช้ต้องระบุ SKU ด้วยตนเอง และระบบกำหนด ID กับสถานะเริ่มต้นให้อัตโนมัติ
 **Role:** admin
 **Headers:**
 - `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
-- Content-Type: application/json
+- `Content-Type`: application/json
 **Path Parameters:**
 - ไม่มี
 **Query Parameters:**
 - ไม่มี
 **Request Body:**
 - Body :
+    `sku`        string required, ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
     `name`       string required, 	ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
-	`unit`       string required, ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
-	`reorder_point` int    Optional, ต้องมีค่าตั้งแต่ 0 ขึ้นไป หากไม่ส่งค่าจะใช้ 0
-ไม่ต้องส่ง id, sku และ is_active เพราะระบบกำหนดค่าเหล่านี้ให้อัตโนมัติ
+	  `unit`       string required, ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
+	  `reorder_point` int    Optional, ต้องมีค่าตั้งแต่ 0 ขึ้นไป หากไม่ส่งค่าจะใช้ 0
+ไม่ต้องส่ง id และ is_active เพราะระบบกำหนดค่าเหล่านี้ให้อัตโนมัติ
 **Example Request:**
 ```json
 {
+  "sku": "P1007",
   "name": "สินค้า M",
   "unit": "กระป๋อง",
   "reorder_point": 20
@@ -252,9 +254,10 @@ GET /api/v1/products/?page=1&page_size=20
 }
 ```
 **Errors:**
-- `400 VALIDATION_ERROR` — JSON ไม่ถูกต้อง, name หรือ unit เป็นค่าว่าง หรือ reorder_point น้อยกว่า 0
+- `400 VALIDATION_ERROR` — JSON ไม่ถูกต้อง, sku, name หรือ unit เป็นค่าว่าง หรือ reorder_point น้อยกว่า 0
 - `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
 - `403 FORBIDDEN` — ผู้เรียกไม่มี Role admin
+- `409 SKU_ALREADY_EXISTS` — SKU ที่ระบุมีอยู่ในระบบแล้ว
 - `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูลหรือการสร้าง SKU
 
 ### 4.3.6 PUT Products
@@ -264,26 +267,29 @@ GET /api/v1/products/?page=1&page_size=20
 **Role:** admin
 **Headers:**
 - `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
-- Content-Type: application/json
+- `Content-Type`: application/json
 **Path Parameters:**
 - `id`: integer, required, ต้องเป็นจำนวนเต็มมากกว่า 0
 **Query Parameters:**
 - ไม่มี
 **Request Body:**
 - Body :
-    `name`         string     Optional, หากส่งมา ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
-	`unit`         string     Optional, หากส่งมา ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
+  `sku`           string     Optional, หากส่งมา ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง และต้องไม่ซ้ำกับ SKU ของสินค้าอื่น
+  `name`          string     Optional, หากส่งมา ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
+	`unit`          string     Optional, หากส่งมา ต้องไม่เป็นค่าว่างหรือมีแต่ช่องว่าง
 	`reorder_point` int        Optional, หากส่งมา ต้องมีค่าตั้งแต่ 0 ขึ้นไป
 	`is_active`     bool       Optional, สามารถส่ง true หรือ false ได้
 
 หมายเหตุ:
 - หากไม่ส่ง Field ใดมา จะคงค่าเดิมของ Field นั้นไว้
+- sku สามารถแก้ไขได้ แต่ต้องไม่ซ้ำกับ SKU ของสินค้าอื่น
 - reorder_point สามารถส่งค่า 0 ได้
 - is_active สามารถส่งค่า false เพื่อปิดใช้งานสินค้าได้
 
 **Example Request:**
 ```json
 {
+  "sku": "P012",
   "name": "สินค้า N",
   "unit": "อัน",
   "reorder_point": 10
@@ -293,7 +299,7 @@ GET /api/v1/products/?page=1&page_size=20
 ```json
 {
   "id": 198,
-  "sku": "P1007",
+  "sku": "P012",
   "name": "สินค้า N",
   "unit": "อัน",
   "reorder_point": 10,
@@ -301,10 +307,11 @@ GET /api/v1/products/?page=1&page_size=20
 }
 ```
 **Errors:**
-- `400 VALIDATION_ERROR` — ID ไม่ถูกต้อง, JSON ไม่ถูกต้อง, ชื่อหรือหน่วยเป็นค่าว่าง หรือ reorder_point ติดลบ
+- `400 VALIDATION_ERROR` —  ID ไม่ถูกต้อง, JSON ไม่ถูกต้อง, SKU, ชื่อหรือหน่วยเป็นค่าว่าง หรือ reorder_point ติดลบ
 - `401 UNAUTHENTICATED` — ไม่มี X-User-ID, รูปแบบ ID ไม่ถูกต้อง หรือไม่พบผู้ใช้
 - `403 FORBIDDEN` — ผู้เรียกไม่มี Role admin
 - `404 PRODUCT_NOT_FOUND` — ไม่พบสินค้าตาม ID ที่ระบุ
+- `409 SKU_ALREADY_EXISTS` — SKU ที่ระบุมีอยู่ในระบบแล้ว
 - `500 INTERNAL_ERROR` — เกิดข้อผิดพลาดภายในระบบ เช่น ปัญหาจากฐานข้อมูลหรือการสร้าง SKU
 
 ### 4.3.7 Get List Warehouses
@@ -385,7 +392,7 @@ GET /api/v1/products/?page=1&page_size=20
 **Role:** admin
 **Headers:**
 - `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
-- Content-Type: application/json
+- `Content-Type`: application/json
 **Path Parameters:**
 - ไม่มี
 **Query Parameters:**
@@ -425,7 +432,7 @@ GET /api/v1/products/?page=1&page_size=20
 **Role:** admin
 **Headers:**
 - `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ
-- Content-Type: application/json
+- `Content-Type`: application/json
 **Path Parameters:**
 - `id`: integer, required, ต้องเป็นจำนวนเต็มมากกว่า 0
 **Query Parameters:**

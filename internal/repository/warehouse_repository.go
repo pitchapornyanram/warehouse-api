@@ -115,8 +115,12 @@ func (r *warehouseRepository) Update(
 	result := r.db.WithContext(ctx).
 		Model(&WarehouseModel{}).
 		Where("id = ?", w.ID).
-		Select("name", "is_active").
+		Select("code", "name", "is_active").
 		Updates(&m)
+
+	if errors.Is(result.Error, gorm.ErrDuplicatedKey) {
+		return domain.ErrDuplicateWarehouseCode
+	}
 
 	return result.Error
 }

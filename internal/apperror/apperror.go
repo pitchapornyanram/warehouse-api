@@ -103,10 +103,10 @@ func AlreadyReversed() *AppError {
 	)
 }
 
-// func SKUTaken() *AppError {
-//     return NewAppError(
-//         http.StatusConflict,
-//         "SKU_TAKEN",
-//         "SKU นี้มีในระบบแล้ว",
-//     )
-// }
+func SKUAlreadyExists() *AppError {
+	return NewAppError(
+		http.StatusConflict,
+		"SKU_ALREADY_EXISTS",
+		"SKU นี้มีในระบบแล้ว",
+	)
+}

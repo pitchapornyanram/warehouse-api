@@ -2,7 +2,7 @@ package domain
 
 import "errors"
 
-//var ErrDuplicateSKU = errors.New("duplicate sku")
+var ErrDuplicateSKU = errors.New("duplicate product SKU")
 
 var ErrDuplicateWarehouseCode = errors.New(
 	"duplicate warehouse code",
