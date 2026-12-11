@@ -169,7 +169,7 @@ function ProductsPage() {
 >
           <h3>{isCreating ? 'เพิ่มสินค้าใหม่' : 'แก้ไขสินค้า'}</h3>
 
-           <h3>{isCreating ? 'เพิ่มสินค้าใหม่' : 'แก้ไขสินค้า'}</h3>
+           
 
     <ProductForm
       mode={isCreating ? 'create' : 'edit'}
