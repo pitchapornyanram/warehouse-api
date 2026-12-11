@@ -17,8 +17,10 @@ import type {
 } from "../api/types";
 import { useUser } from "../contexts/UserContext";
 import QueryState from "../components/QueryState";
+import AvailableStock from "../components/AvailableStock";
 import { queryKeys } from "../lib/queryKeys";
-import { getErrorMessage } from "../api/errors";
+import { sumQuantityByProduct } from "../lib/stock";
+import { getErrorMessage, hasErrorCode } from "../api/errors";
 
 type TransactionType = "receive" | "issue" | "transfer" | "adjust";
 interface TransactionLineForm {
@@ -135,6 +137,16 @@ function NewTransactionPage() {
         setSuccessMessage(result.message);
       }
     },
+
+    // ยอดไม่พอ (อาจมีคนเบิกตัดหน้า): โหลดยอดคงเหลือใหม่ให้ผู้ใช้เห็นยอดล่าสุด
+    // ไม่ล้างฟอร์ม เพื่อให้แก้จำนวนแล้วส่งใหม่ได้ทันที
+    onError: async (error) => {
+      if (hasErrorCode(error, "INSUFFICIENT_STOCK")) {
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.stockBalances.root,
+        });
+      }
+    },
   });
 
   const activeProducts =
@@ -142,6 +154,14 @@ function NewTransactionPage() {
 
   const activeWarehouses =
     warehousesQuery.data?.data.filter((warehouse) => warehouse.is_active) ?? [];
+
+  // ยอดคงเหลือแสดงเฉพาะรายการที่ตัดยอดจากคลัง (เบิก/โอน) และปรับยอด (ให้เทียบกับยอดในระบบ)
+  const showStock = transactionType !== "receive";
+  const checkShortage =
+    transactionType === "issue" || transactionType === "transfer";
+  const sourceWarehouseId =
+    transactionType === "transfer" ? fromWarehouseId : warehouseId;
+  const requestedByProduct = sumQuantityByProduct(lines);
 
   function updateLine(
     id: number,
@@ -398,60 +418,90 @@ function NewTransactionPage() {
           <div className="transaction-form__items">
             <h3>รายการสินค้า</h3>
 
-            {lines.map((line, index) => (
-              <div className="transaction-form__line" key={line.id}>
-                <div className="transaction-form__field">
-                  <label htmlFor={`product-${line.id}`}>
-                    สินค้ารายการที่ {index + 1}
-                  </label>
-                  <select
-                    id={`product-${line.id}`}
-                    value={line.productId}
-                    required
-                    disabled={transactionMutation.isPending}
-                    onChange={(event) =>
-                      updateLine(line.id, "productId", event.target.value)
-                    }
+            {lines.map((line, index) => {
+              const stockHintId = `stock-${line.id}`;
+              const hasStockHint =
+                showStock && sourceWarehouseId !== "" && line.productId !== "";
+              const productId = Number(line.productId);
+              const unit =
+                activeProducts.find((product) => product.id === productId)
+                  ?.unit ?? "";
+
+              return (
+                <div className="transaction-form__line" key={line.id}>
+                  <div className="transaction-form__field">
+                    <label htmlFor={`product-${line.id}`}>
+                      สินค้ารายการที่ {index + 1}
+                    </label>
+                    <select
+                      id={`product-${line.id}`}
+                      value={line.productId}
+                      required
+                      disabled={transactionMutation.isPending}
+                      onChange={(event) =>
+                        updateLine(line.id, "productId", event.target.value)
+                      }
+                    >
+                      <option value="">เลือกสินค้า</option>
+                      {activeProducts.map((product) => (
+                        <option key={product.id} value={product.id}>
+                          {product.sku} - {product.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="transaction-form__field">
+                    <label htmlFor={`quantity-${line.id}`}>
+                      {transactionType === "adjust"
+                        ? "จำนวนที่ตรวจนับได้จริง"
+                        : "จำนวน"}
+                    </label>
+                    <input
+                      id={`quantity-${line.id}`}
+                      type="number"
+                      min={transactionType === "adjust" ? "0" : "1"}
+                      step="1"
+                      required
+                      value={line.quantity}
+                      aria-describedby={hasStockHint ? stockHintId : undefined}
+                      disabled={transactionMutation.isPending}
+                      onChange={(event) =>
+                        updateLine(line.id, "quantity", event.target.value)
+                      }
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    className="transaction-form__remove"
+                    disabled={transactionMutation.isPending || lines.length === 1}
+                    onClick={() => removeLine(line.id)}
                   >
-                    <option value="">เลือกสินค้า</option>
-                    {activeProducts.map((product) => (
-                      <option key={product.id} value={product.id}>
-                        {product.sku} - {product.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    ลบรายการ
+                  </button>
 
-                <div className="transaction-form__field">
-                  <label htmlFor={`quantity-${line.id}`}>
-                    {transactionType === "adjust"
-                      ? "จำนวนที่ตรวจนับได้จริง"
-                      : "จำนวน"}
-                  </label>
-                  <input
-                    id={`quantity-${line.id}`}
-                    type="number"
-                    min={transactionType === "adjust" ? "0" : "1"}
-                    step="1"
-                    required
-                    value={line.quantity}
-                    disabled={transactionMutation.isPending}
-                    onChange={(event) =>
-                      updateLine(line.id, "quantity", event.target.value)
-                    }
-                  />
+                  {hasStockHint && (
+                    <AvailableStock
+                      id={stockHintId}
+                      productId={productId}
+                      warehouseId={Number(sourceWarehouseId)}
+                      label={
+                        transactionType === "adjust"
+                          ? "ยอดในระบบ"
+                          : "คงเหลือในคลังต้นทาง"
+                      }
+                      unit={unit}
+                      requestedTotal={
+                        checkShortage
+                          ? (requestedByProduct.get(productId) ?? 0)
+                          : undefined
+                      }
+                    />
+                  )}
                 </div>
-
-                <button
-                  type="button"
-                  className="transaction-form__remove"
-                  disabled={transactionMutation.isPending || lines.length === 1}
-                  onClick={() => removeLine(line.id)}
-                >
-                  ลบรายการ
-                </button>
-              </div>
-            ))}
+              );
+            })}
 
             <button
               type="button"
