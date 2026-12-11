@@ -685,3 +685,17 @@
     gap: 14px;
   }
 }
+
+/* ยอดคงเหลือใต้แต่ละบรรทัดของฟอร์มทำรายการ (เต็มความกว้างของบรรทัด) */
+.stock-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.stock-hint--error,
+.stock-hint__warning {
+  color: var(--danger);
+  font-weight: 600;
+}
