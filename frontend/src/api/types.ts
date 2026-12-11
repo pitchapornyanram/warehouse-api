@@ -60,17 +60,6 @@ export interface Warehouse {
   is_active: boolean
 }
 
-export interface CreateWarehouseRequest {
-  code: string
-  name: string
-}
-
-export interface UpdateWarehouseRequest {
-  code?: string
-  name?: string
-  is_active?: boolean
-}
-
 // ---------- Transactions ----------
 export type DocumentType =
   | 'receive'
@@ -127,12 +116,6 @@ export interface NoChangeResult {
 }
 
 export type AdjustResult = StockDocument | NoChangeResult
-
-export function isStockDocument(
-  result: AdjustResult
-): result is StockDocument {
-  return 'id' in result
-}
 
 // ---------- Stock balances ----------
 export interface StockBalance {
