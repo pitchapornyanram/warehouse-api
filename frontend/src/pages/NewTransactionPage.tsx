@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  adjustStock,
   issueStock,
   listProducts,
   listWarehouses,
@@ -9,8 +10,9 @@ import {
   transferStock,
 } from "../api/endpoints";
 import type {
+  AdjustRequest,
+  AdjustResult,
   ReceiveRequest,
-  StockDocument,
   TransferRequest,
 } from "../api/types";
 import { useUser } from "../contexts/UserContext";
@@ -18,18 +20,30 @@ import QueryState from "../components/QueryState";
 import { queryKeys } from "../lib/queryKeys";
 import { getErrorMessage } from "../api/errors";
 
-type TransactionType = "receive" | "issue" | "transfer";
-
+type TransactionType = "receive" | "issue" | "transfer" | "adjust";
 interface TransactionLineForm {
   id: number;
   productId: string;
   quantity: string;
 }
 
-interface TransactionVariables {
-  type: TransactionType;
-  data: ReceiveRequest | TransferRequest;
-}
+type TransactionVariables =
+  | {
+      type: "receive";
+      data: ReceiveRequest;
+    }
+  | {
+      type: "issue";
+      data: ReceiveRequest;
+    }
+  | {
+      type: "transfer";
+      data: TransferRequest;
+    }
+  | {
+      type: "adjust";
+      data: AdjustRequest;
+    };
 
 function NewTransactionPage() {
   const { currentUser } = useUser();
@@ -48,6 +62,7 @@ function NewTransactionPage() {
 
   const [formError, setFormError] = useState("");
   const [createdDocNo, setCreatedDocNo] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   const nextLineId = useRef(2);
 
@@ -73,38 +88,52 @@ function NewTransactionPage() {
 
   // บันทึกรายการรับหรือเบิกสินค้า
   const transactionMutation = useMutation<
-    StockDocument,
+    AdjustResult,
     Error,
     TransactionVariables
   >({
-    mutationFn: ({ type, data }) => {
-      if (type === "receive") {
-        return receiveStock(data as ReceiveRequest);
+    mutationFn: (variables) => {
+      if (variables.type === "receive") {
+        return receiveStock(variables.data);
       }
 
-      if (type === "issue") {
-        return issueStock(data as ReceiveRequest);
+      if (variables.type === "issue") {
+        return issueStock(variables.data);
       }
 
-      return transferStock(data as TransferRequest);
+      if (variables.type === "transfer") {
+        return transferStock(variables.data);
+      }
+
+      return adjustStock(variables.data);
     },
-    onSuccess: async (document) => {
-      setCreatedDocNo(document.doc_no);
+
+    onSuccess: async (result) => {
       setFormError("");
       setWarehouseId("");
       setLines([{ id: nextLineId.current++, productId: "", quantity: "1" }]);
 
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.stockBalances.root,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.movements.root,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.lowStock.root,
-        }),
-      ]);
+      if ("id" in result) {
+        // กรณีสร้างเอกสารสำเร็จ
+        setCreatedDocNo(result.doc_no);
+        setSuccessMessage("");
+
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.stockBalances.root,
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.movements.root,
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.lowStock.root,
+          }),
+        ]);
+      } else {
+        // กรณียอดสินค้าไม่เปลี่ยนแปลง
+        setCreatedDocNo("");
+        setSuccessMessage(result.message);
+      }
     },
   });
 
@@ -178,7 +207,7 @@ function NewTransactionPage() {
         !Number.isInteger(productId) ||
         productId <= 0 ||
         !Number.isInteger(quantity) ||
-        quantity <= 0
+        quantity < (transactionType === "adjust" ? 0 : 1)
       );
     });
 
@@ -207,16 +236,36 @@ function NewTransactionPage() {
         type: "transfer",
         data,
       });
+    } else if (transactionType === "adjust") {
+      const data: AdjustRequest = {
+        warehouse_id: Number(warehouseId),
+        lines: lines.map((line) => ({
+          product_id: Number(line.productId),
+          actual_quantity: Number(line.quantity),
+        })),
+      };
+
+      transactionMutation.mutate({
+        type: "adjust",
+        data,
+      });
     } else {
       const data: ReceiveRequest = {
         warehouse_id: Number(warehouseId),
         lines: quantityLines,
       };
 
-      transactionMutation.mutate({
-        type: transactionType,
-        data,
-      });
+      if (transactionType === "receive") {
+        transactionMutation.mutate({
+          type: "receive",
+          data,
+        });
+      } else {
+        transactionMutation.mutate({
+          type: "issue",
+          data,
+        });
+      }
     }
   }
 
@@ -259,6 +308,7 @@ function NewTransactionPage() {
               <option value="receive">รับสินค้า (Receive)</option>
               <option value="issue">เบิกสินค้า (Issue)</option>
               <option value="transfer">โอนสินค้า (Transfer)</option>
+              <option value="adjust">ปรับยอดสินค้า (Adjust)</option>
             </select>
           </div>
 
@@ -373,11 +423,15 @@ function NewTransactionPage() {
                 </div>
 
                 <div className="transaction-form__field">
-                  <label htmlFor={`quantity-${line.id}`}>จำนวน</label>
+                  <label htmlFor={`quantity-${line.id}`}>
+                    {transactionType === "adjust"
+                      ? "จำนวนที่ตรวจนับได้จริง"
+                      : "จำนวน"}
+                  </label>
                   <input
                     id={`quantity-${line.id}`}
                     type="number"
-                    min="1"
+                    min={transactionType === "adjust" ? "0" : "1"}
                     step="1"
                     required
                     value={line.quantity}
@@ -426,6 +480,11 @@ function NewTransactionPage() {
               บันทึกรายการสำเร็จ เลขที่เอกสาร: {createdDocNo}
             </p>
           )}
+          {successMessage && (
+            <p className="form-success" role="status">
+              {successMessage}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -442,7 +501,9 @@ function NewTransactionPage() {
                 ? "บันทึกรับสินค้า"
                 : transactionType === "issue"
                   ? "บันทึกเบิกสินค้า"
-                  : "บันทึกโอนสินค้า"}
+                  : transactionType === "transfer"
+                    ? "บันทึกโอนสินค้า"
+                    : "บันทึกปรับยอดสินค้า"}
           </button>
         </form>
       </QueryState>
