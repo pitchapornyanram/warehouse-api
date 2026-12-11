@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { StockBalance } from '../api/types'
-import { getAvailableQuantity, sumQuantityByProduct } from './stock'
+import type { LowStockItem, StockBalance } from '../api/types'
+import {
+  getAvailableQuantity,
+  getShortage,
+  sumQuantityByProduct,
+  toLowStockLookup,
+} from './stock'
 
 function balance(productId: number, warehouseId: number, quantity: number): StockBalance {
   return {
@@ -47,5 +52,37 @@ describe('sumQuantityByProduct', () => {
       { productId: '1', quantity: '-2' },
     ])
     expect(totals.size).toBe(0)
+  })
+})
+
+function lowStockItem(productId: number, total: number, reorderPoint: number): LowStockItem {
+  return {
+    product_id: productId,
+    product_sku: `P${productId}`,
+    product_name: `สินค้า ${productId}`,
+    unit: 'ชิ้น',
+    reorder_point: reorderPoint,
+    total_quantity: total,
+  }
+}
+
+describe('toLowStockLookup', () => {
+  it('ค้นหาสินค้าที่ต่ำกว่าจุดสั่งซื้อได้ด้วย product id', () => {
+    const lookup = toLowStockLookup([lowStockItem(3, 25, 30), lowStockItem(10, 0, 100)])
+    expect(lookup.get(3)?.total_quantity).toBe(25)
+    expect(lookup.has(10)).toBe(true)
+    expect(lookup.has(1)).toBe(false)
+  })
+})
+
+describe('getShortage', () => {
+  it('คำนวณจำนวนที่ขาดจากยอดรวมทุกคลัง', () => {
+    expect(getShortage(lowStockItem(1, 25, 30))).toBe(5)
+    expect(getShortage(lowStockItem(1, 0, 100))).toBe(100)
+  })
+
+  it('ไม่คืนค่าติดลบเมื่อยอดรวมไม่ต่ำกว่าจุดสั่งซื้อ', () => {
+    expect(getShortage(lowStockItem(1, 30, 30))).toBe(0)
+    expect(getShortage(lowStockItem(1, 50, 30))).toBe(0)
   })
 })
