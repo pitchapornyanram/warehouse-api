@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { listStockBalances } from '../api/endpoints'
 import { getErrorMessage } from '../api/errors'
-import { useUser } from '../contexts/UserContext'
+import { useUser } from '../contexts/useUser'
 import { queryKeys } from '../lib/queryKeys'
 import { getAvailableQuantity } from '../lib/stock'
 

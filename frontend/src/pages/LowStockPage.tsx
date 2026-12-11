@@ -5,7 +5,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 import { listLowStock, listStockBalances } from '../api/endpoints'
 import { getErrorMessage } from '../api/errors'
 import type { LowStockItem, Paged, StockBalance } from '../api/types'
-import { useUser } from '../contexts/UserContext'
+import { useUser } from '../contexts/useUser'
 import QueryState from '../components/QueryState'
 import { queryKeys } from '../lib/queryKeys'
 import { getShortage } from '../lib/stock'

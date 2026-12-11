@@ -9,7 +9,7 @@ import {
 } from '../api/endpoints'
 import type { Product } from '../api/types'
 import type { ProductFormValues } from '../schemas/productSchema'
-import { useUser } from '../contexts/UserContext'
+import { useUser } from '../contexts/useUser'
 import Pagination from '../components/Pagination'
 import ProductForm from '../components/ProductForm'
 import QueryState from '../components/QueryState'

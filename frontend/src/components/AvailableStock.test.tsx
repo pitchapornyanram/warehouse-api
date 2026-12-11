@@ -14,7 +14,7 @@ vi.mock('../api/endpoints', () => ({
 }))
 
 // แทน context ผู้ใช้ ให้เหมือนเลือกผู้ใช้ id 1 ไว้แล้ว
-vi.mock('../contexts/UserContext', () => ({
+vi.mock('../contexts/useUser', () => ({
   useUser: () => ({
     currentUser: { id: 1, name: 'Staff 1', email: 'staff1@example.com', role: 'staff' },
   }),

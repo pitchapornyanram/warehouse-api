@@ -19,7 +19,7 @@ vi.mock('../api/endpoints', () => ({
   listWarehouses: vi.fn(),
 }))
 
-vi.mock('../contexts/UserContext', () => ({
+vi.mock('../contexts/useUser', () => ({
   useUser: () => ({
     currentUser: { id: 1, name: 'Staff 1', email: 'staff1@example.com', role: 'staff' },
   }),

@@ -23,7 +23,7 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 | `npm run test:watch` | โหมด watch รันใหม่อัตโนมัติทุกครั้งที่บันทึกไฟล์ (ใช้ตอนเขียนโค้ด) |
 | `npx vitest run src/api/errors.test.ts` | รันเฉพาะไฟล์เดียว |
 
-ผลที่ควรได้: `Test Files 12 passed`, `Tests 64 passed`
+ผลที่ควรได้: `Test Files 13 passed`, `Tests 70 passed`
 
 เครื่องมือ: Vitest + React Testing Library บน jsdom
 (ตั้งค่าใน `vitest.config.ts` และ `src/test/setup.ts`)
@@ -36,6 +36,7 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 | `src/schemas/productSchema.test.ts` | logic | กฎ validate ฟอร์มสินค้าด้วย zod และข้อความภาษาไทย |
 | `src/lib/formErrors.test.ts` | logic | แปลง error ของ zod เป็น error รายช่อง (ทั้งแบบชื่อ field และแบบ path เต็มของรายการใน array) |
 | `src/schemas/transactionSchema.test.ts` | logic | กฎ validate ฟอร์มทำรายการทั้ง 4 ประเภทด้วย zod: แปลงเป็น request ตาม API spec, คลังต้นทาง/ปลายทางซ้ำ, สินค้าซ้ำ, ขอบเขตจำนวน |
+| `src/lib/labels.test.ts` | logic | แปลงประเภทเอกสารจาก backend เป็นภาษาไทย และไม่แสดงค่าดิบเมื่อเจอประเภทที่ไม่รู้จัก |
 | `src/lib/stock.test.ts` | logic | หายอดของสินค้าในคลัง (ไม่มีแถว = 0), lookup สินค้าต่ำกว่าจุดสั่งซื้อ และคำนวณจำนวนที่ขาด |
 | `src/api/errors.test.ts` | logic | แปล error code จาก backend เป็นข้อความที่ผู้ใช้อ่านเข้าใจ ไม่แสดง code ดิบ |
 | `src/components/QueryState.test.tsx` | component | 4 สถานะ: โหลด, error (พร้อมปุ่มลองใหม่), ว่าง, มีข้อมูล |
@@ -83,7 +84,7 @@ TODO: อธิบายหน้าที่ของแต่ละโฟล�
 | ให้ `PUT /products/:id` แก้ `sku` และ `PUT /warehouses/:id` แก้ `code` ได้ | ฟอร์มแก้ไขสินค้าต้องแก้ SKU ได้ |
 | เพิ่ม `SKU_ALREADY_EXISTS` ในตาราง error ของ API spec | ให้ตรงกับที่ endpoint สินค้าตอบจริง และ frontend ใช้แสดง error ที่ช่อง SKU |
 
-TODO: เพิ่มตัวอย่าง `GET /products/?q=` และ `GET /movements/?product_id=` ใน `docs/requests.http` ให้ครบ แล้วลบบรรทัดนี้
+ตัวอย่าง request ของ query ที่เพิ่ม (`?q=`, `?product_id=`) อยู่ใน `docs/requests.http` แล้ว
 
 ## 9. วิธีจัดการ CSS และ library ที่เพิ่มเอง
 

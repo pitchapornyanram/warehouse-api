@@ -1,29 +1,13 @@
 
-import {
-  createContext,
-  useContext,
-  useState,
-  type ReactNode,
-} from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { listUsers, getProfile } from '../api/endpoints'
 import { setCurrentUserId } from '../api/client'
 import { getErrorMessage } from '../api/errors'
 
-import type { UserOption, UserProfile } from '../api/types'
-
-interface UserContextValue {
-  users: UserOption[]
-  currentUser: UserOption | null
-  profile: UserProfile | null
-  usersLoading: boolean
-  profileLoading: boolean
-  error: string
-  selectUser: (id: number | null) => void
-}
-
-const UserContext = createContext<UserContextValue | null>(null)
+import type { UserOption } from '../api/types'
+import { UserContext, type UserContextValue } from './userContextObject'
 
 interface UserProviderProps {
   children: ReactNode
@@ -83,15 +67,4 @@ export function UserProvider({ children }: UserProviderProps) {
       {children}
     </UserContext.Provider>
   )
-}
-
-// Hook สำหรับให้ Component อื่นเรียกใช้ User Context
-export function useUser() {
-  const context = useContext(UserContext)
-
-  if (!context) {
-    throw new Error('useUser must be used inside UserProvider')
-  }
-
-  return context
 }

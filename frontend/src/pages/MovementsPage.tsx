@@ -8,13 +8,14 @@ import {
   reverseTransaction,
 } from "../api/endpoints";
 import type { MovementParams } from "../api/types";
-import { useUser } from "../contexts/UserContext";
+import { useUser } from "../contexts/useUser";
 import Pagination from "../components/Pagination";
 import QueryState from "../components/QueryState";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { getErrorMessage } from "../api/errors";
 import { queryKeys } from "../lib/queryKeys";
 import { useQueryParams } from "../hooks/useQueryParams";
+import { documentTypeLabel } from "../lib/labels";
 
 const PAGE_SIZE = 20;
 const OPTION_PAGE_SIZE = 100;
@@ -228,7 +229,7 @@ function MovementsPage() {
                       {new Date(movement.created_at).toLocaleString("th-TH")}
                     </td>
                     <td>{movement.doc_no}</td>
-                    <td>{movement.document_type}</td>
+                    <td>{documentTypeLabel(movement.document_type)}</td>
                     <td>{movement.product_sku}</td>
                     <td>{movement.product_name}</td>
                     <td>
