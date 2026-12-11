@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 3ETrWMduDkxqNRmy23YSuOaJaRqgLNBULQDIomcwiScnnpUYMkJp9YhU4XZBdu5
+\restrict nLMdFh1AiL7Wp0tDvJysWzau7nyKM7EUXNV88MD9EX6SolcuwndJgmcYQRPwSx8
 
 -- Dumped from database version 16.16 (Debian 16.16-1.pgdg13+1)
 -- Dumped by pg_dump version 16.16 (Debian 16.16-1.pgdg13+1)
@@ -17,20 +17,6 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
-
---
--- Name: public; Type: SCHEMA; Schema: -; Owner: -
---
-
--- *not* creating schema, since initdb creates it
-
-
---
--- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
---
-
-COMMENT ON SCHEMA public IS '';
-
 
 SET default_tablespace = '';
 
@@ -68,6 +54,18 @@ CREATE SEQUENCE public.products_id_seq
 --
 
 ALTER SEQUENCE public.products_id_seq OWNED BY public.products.id;
+
+
+--
+-- Name: stock_adjust_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.stock_adjust_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
 
 
 --
@@ -137,6 +135,18 @@ ALTER SEQUENCE public.stock_documents_id_seq OWNED BY public.stock_documents.id;
 
 
 --
+-- Name: stock_issue_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.stock_issue_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
 -- Name: stock_movements; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -168,6 +178,42 @@ CREATE SEQUENCE public.stock_movements_id_seq
 --
 
 ALTER SEQUENCE public.stock_movements_id_seq OWNED BY public.stock_movements.id;
+
+
+--
+-- Name: stock_receive_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.stock_receive_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: stock_reversal_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.stock_reversal_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: stock_transfer_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.stock_transfer_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
 
 
 --
@@ -453,5 +499,5 @@ ALTER TABLE ONLY public.stock_movements
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 3ETrWMduDkxqNRmy23YSuOaJaRqgLNBULQDIomcwiScnnpUYMkJp9YhU4XZBdu5
+\unrestrict nLMdFh1AiL7Wp0tDvJysWzau7nyKM7EUXNV88MD9EX6SolcuwndJgmcYQRPwSx8
 
