@@ -23,7 +23,7 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 | `npm run test:watch` | โหมด watch รันใหม่อัตโนมัติทุกครั้งที่บันทึกไฟล์ (ใช้ตอนเขียนโค้ด) |
 | `npx vitest run src/api/errors.test.ts` | รันเฉพาะไฟล์เดียว |
 
-ผลที่ควรได้: `Test Files 10 passed`, `Tests 49 passed`
+ผลที่ควรได้: `Test Files 12 passed`, `Tests 64 passed`
 
 เครื่องมือ: Vitest + React Testing Library บน jsdom
 (ตั้งค่าใน `vitest.config.ts` และ `src/test/setup.ts`)
@@ -34,13 +34,15 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 |---|---|---|
 | `src/hooks/useQueryParams.test.ts` | logic | อ่านเลขหน้า/id จาก URL รับเฉพาะจำนวนเต็มบวก |
 | `src/schemas/productSchema.test.ts` | logic | กฎ validate ฟอร์มสินค้าด้วย zod และข้อความภาษาไทย |
-| `src/lib/formErrors.test.ts` | logic | แปลง error ของ zod เป็น error รายช่อง |
-| `src/lib/stock.test.ts` | logic | หายอดของสินค้าในคลัง (ไม่มีแถว = 0), รวมจำนวนบรรทัดที่เป็นสินค้าเดียวกัน, lookup สินค้าต่ำกว่าจุดสั่งซื้อ และคำนวณจำนวนที่ขาด |
+| `src/lib/formErrors.test.ts` | logic | แปลง error ของ zod เป็น error รายช่อง (ทั้งแบบชื่อ field และแบบ path เต็มของรายการใน array) |
+| `src/schemas/transactionSchema.test.ts` | logic | กฎ validate ฟอร์มทำรายการทั้ง 4 ประเภทด้วย zod: แปลงเป็น request ตาม API spec, คลังต้นทาง/ปลายทางซ้ำ, สินค้าซ้ำ, ขอบเขตจำนวน |
+| `src/lib/stock.test.ts` | logic | หายอดของสินค้าในคลัง (ไม่มีแถว = 0), lookup สินค้าต่ำกว่าจุดสั่งซื้อ และคำนวณจำนวนที่ขาด |
 | `src/api/errors.test.ts` | logic | แปล error code จาก backend เป็นข้อความที่ผู้ใช้อ่านเข้าใจ ไม่แสดง code ดิบ |
 | `src/components/QueryState.test.tsx` | component | 4 สถานะ: โหลด, error (พร้อมปุ่มลองใหม่), ว่าง, มีข้อมูล |
 | `src/components/ProductForm.test.tsx` | component | validate ก่อนส่ง, SKU ซ้ำแสดงที่ช่อง SKU, ปุ่มถูกปิดระหว่างส่ง |
 | `src/components/AvailableStock.test.tsx` | component | แสดงยอดคงเหลือขณะกรอกเบิก/โอน, เตือนเมื่อกรอกเกินยอด, สถานะโหลดและ error |
 | `src/pages/BalancesPage.test.tsx` | component | ไฮไลต์แถวตามยอดรวมทุกคลังจาก low-stock และแจ้งเตือนเมื่อตรวจสอบไม่สำเร็จ |
+| `src/pages/NewTransactionPage.test.tsx` | component | error แสดงที่ช่องและไม่เรียก API เมื่อข้อมูลไม่ครบหรือสินค้าซ้ำ, ข้อมูลถูกต้องส่ง request ตาม API spec |
 | `src/pages/LowStockPage.test.tsx` | component | รายงานแยกยอดตามคลัง ยอดรวม จุดสั่งซื้อ จำนวนที่ขาด, สินค้าที่ยังไม่เข้าคลังใด และสถานะว่าง |
 
 ## 5. Environment variables
