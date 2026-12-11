@@ -1,37 +1,66 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
-import { useQuery } from '@tanstack/react-query'
-
+import { useState } from 'react'
 import {
   listMovements,
   listProducts,
   listWarehouses,
-} from '../api/endpoints'
-import type { MovementParams } from '../api/types'
-import { useUser } from '../contexts/UserContext'
-import Pagination from '../components/Pagination'
-import QueryState from '../components/QueryState'
-import { queryKeys } from '../lib/queryKeys'
-import { useQueryParams } from '../hooks/useQueryParams'
+  reverseTransaction,
+} from "../api/endpoints";
+import type { MovementParams } from "../api/types";
+import { useUser } from "../contexts/UserContext";
+import Pagination from "../components/Pagination";
+import QueryState from "../components/QueryState";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { getErrorMessage } from "../api/errors";
+import { queryKeys } from "../lib/queryKeys";
+import { useQueryParams } from "../hooks/useQueryParams";
 
-const PAGE_SIZE = 20
-const OPTION_PAGE_SIZE = 100
+const PAGE_SIZE = 20;
+const OPTION_PAGE_SIZE = 100;
 
 function MovementsPage() {
-  const { currentUser } = useUser()
+  const { currentUser } = useUser();
+  const [selectedDocumentId, setSelectedDocumentId] = useState<number | null>(
+    null,
+  );
+  const [successMessage, setSuccessMessage] = useState("");
 
-  const {
-    getString,
-    getOptionalPositiveInt,
-    setParams,
-    setPage,
-  } = useQueryParams()
+  const queryClient = useQueryClient();
+
+  const reversalMutation = useMutation({
+    mutationFn: (documentId: number) => reverseTransaction(documentId),
+
+    onSuccess: async (result) => {
+      setSuccessMessage(`กลับรายการ ${result.doc_no} สำเร็จ`);
+      setSelectedDocumentId(null);
+
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.movements.root,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.stockBalances.root,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.lowStock.root,
+        }),
+      ]);
+    },
+  });
+  const { getString, getOptionalPositiveInt, setParams, setPage } =
+    useQueryParams();
 
   // อ่านค่าตัวกรองจาก URL
-  const from = getString('from')
-  const to = getString('to')
-  const productId = getOptionalPositiveInt('product_id')
-  const warehouseId = getOptionalPositiveInt('warehouse_id')
-  const page = getOptionalPositiveInt('page') ?? 1
+  const from = getString("from");
+  const to = getString("to");
+  const productId = getOptionalPositiveInt("product_id");
+  const warehouseId = getOptionalPositiveInt("warehouse_id");
+  const page = getOptionalPositiveInt("page") ?? 1;
 
   // เตรียม parameters สำหรับเรียก API
   const params: MovementParams = {
@@ -41,17 +70,14 @@ function MovementsPage() {
     to: to || undefined,
     product_id: productId,
     warehouse_id: warehouseId,
-  }
+  };
 
   // ดึงประวัติการเคลื่อนไหว
   const movementsQuery = useQuery({
-    queryKey: queryKeys.movements.list(
-      currentUser?.id ?? null,
-      params,
-    ),
+    queryKey: queryKeys.movements.list(currentUser?.id ?? null, params),
     queryFn: () => listMovements(params),
     enabled: currentUser !== null,
-  })
+  });
 
   // ดึงรายการสินค้าเพื่อใช้ในตัวกรอง
   const productsQuery = useQuery({
@@ -65,7 +91,7 @@ function MovementsPage() {
         page_size: OPTION_PAGE_SIZE,
       }),
     enabled: currentUser !== null,
-  })
+  });
 
   // ดึงรายการคลังสินค้าเพื่อใช้ในตัวกรอง
   const warehousesQuery = useQuery({
@@ -79,12 +105,26 @@ function MovementsPage() {
         page_size: OPTION_PAGE_SIZE,
       }),
     enabled: currentUser !== null,
-  })
+  });
+
+  // เก็บ Movement รายการแรกของแต่ละเอกสาร
+  const firstMovementByDocument = new Map<number, number>();
+
+  movementsQuery.data?.data.forEach((movement) => {
+    if (!firstMovementByDocument.has(movement.document_id)) {
+      firstMovementByDocument.set(movement.document_id, movement.movement_id);
+    }
+  });
 
   return (
     <section className="products-page movements-page">
       <div className="products-page__header">
         <h2>ประวัติการเคลื่อนไหว</h2>
+        {successMessage && <p role="status">{successMessage}</p>}
+
+        {reversalMutation.error && (
+          <p role="alert">{getErrorMessage(reversalMutation.error)}</p>
+        )}
       </div>
 
       <div className="products-page__search">
@@ -118,7 +158,7 @@ function MovementsPage() {
           <label htmlFor="movement-product">สินค้า</label>
           <select
             id="movement-product"
-            value={productId?.toString() ?? ''}
+            value={productId?.toString() ?? ""}
             onChange={(event) =>
               setParams({
                 product_id: event.target.value
@@ -141,7 +181,7 @@ function MovementsPage() {
           <label htmlFor="movement-warehouse">คลังสินค้า</label>
           <select
             id="movement-warehouse"
-            value={warehouseId?.toString() ?? ''}
+            value={warehouseId?.toString() ?? ""}
             onChange={(event) =>
               setParams({
                 warehouse_id: event.target.value
@@ -181,6 +221,7 @@ function MovementsPage() {
                   <th>คลังสินค้า</th>
                   <th>จำนวนที่เปลี่ยนแปลง</th>
                   <th>สถานะ</th>
+                  <th>การดำเนินการ</th>
                 </tr>
               </thead>
 
@@ -188,7 +229,7 @@ function MovementsPage() {
                 {movementsQuery.data.data.map((movement) => (
                   <tr key={movement.movement_id}>
                     <td>
-                      {new Date(movement.created_at).toLocaleString('th-TH')}
+                      {new Date(movement.created_at).toLocaleString("th-TH")}
                     </td>
                     <td>{movement.doc_no}</td>
                     <td>{movement.document_type}</td>
@@ -198,11 +239,31 @@ function MovementsPage() {
                       {movement.warehouse_code} - {movement.warehouse_name}
                     </td>
                     <td>
-                      {movement.quantity_change > 0 ? '+' : ''}
+                      {movement.quantity_change > 0 ? "+" : ""}
                       {movement.quantity_change}
                     </td>
                     <td>
-                      {movement.is_reversed ? 'ถูกกลับรายการแล้ว' : 'ปกติ'}
+                      {movement.is_reversed ? "ถูกกลับรายการแล้ว" : "ปกติ"}
+                    </td>
+                    <td>
+                      {firstMovementByDocument.get(movement.document_id) ===
+                        movement.movement_id &&
+                      movement.document_type !== "reversal" &&
+                      !movement.is_reversed ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            reversalMutation.reset();
+                            setSuccessMessage("");
+                            setSelectedDocumentId(movement.document_id);
+                          }}
+                          disabled={reversalMutation.isPending}
+                        >
+                          กลับรายการ
+                        </button>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -218,8 +279,29 @@ function MovementsPage() {
           </>
         )}
       </QueryState>
+      <ConfirmDialog
+        open={selectedDocumentId !== null}
+        title="ยืนยันการกลับรายการ"
+        message={
+          reversalMutation.error
+            ? getErrorMessage(reversalMutation.error)
+            : "คุณต้องการกลับรายการเอกสารนี้ใช่หรือไม่? ระบบจะสร้างเอกสารกลับรายการและปรับยอดสินค้าโดยอัตโนมัติ"
+        }
+        confirmLabel="ยืนยันการกลับรายการ"
+        cancelLabel="ยกเลิก"
+        isSubmitting={reversalMutation.isPending}
+        onConfirm={() => {
+          if (selectedDocumentId !== null) {
+            reversalMutation.mutate(selectedDocumentId);
+          }
+        }}
+        onCancel={() => {
+          setSelectedDocumentId(null);
+          reversalMutation.reset();
+        }}
+      />
     </section>
-  )
+  );
 }
 
-export default MovementsPage
+export default MovementsPage;
