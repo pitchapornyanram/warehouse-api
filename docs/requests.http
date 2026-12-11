@@ -1,70 +1,111 @@
+# ตัวอย่าง request สำหรับ VS Code REST Client
+#
+# ออกแบบให้รันได้บนฐานข้อมูลที่เพิ่ง seed ใหม่ (เครื่องที่ไม่เคยรันมาก่อน) โดยอ้าง id จาก seed:
+#   ผู้ใช้   1 = Admin 1, 2 = Admin 2, 3 = Staff 1, 4 = Staff 2
+#   คลัง    1 = WH-A คลังหลัก, 2 = WH-B คลังสาขา
+#   สินค้า  1-10 = P001-P010
+#
+# request ที่ต้องใช้ข้อมูลที่สร้างในไฟล์นี้ (เช่นสินค้าหรือคลังใหม่) อ้างผลของ request ก่อนหน้าผ่าน # @name
+# จึงต้องรันตัวที่มี # @name ก่อนตัวที่อ้างถึง (รันจากบนลงล่างครั้งแรกได้เลย)
+# SKU และรหัสคลังที่สร้างใหม่สุ่มตัวเลขต่อท้าย จึงรันซ้ำได้โดยไม่ชนกับของเดิม
+
+@baseUrl = http://localhost:8080
+@api = {{baseUrl}}/api/v1
+
 ### 1. Health Check - Success
-GET http://localhost:8080/health
-### 1. Health Check - Error: Not Found
-GET http://localhost:8080/health-invalid
+GET {{baseUrl}}/health
+
+### 1. Health Check - Error NOT_FOUND
+GET {{baseUrl}}/health-invalid
+
 ### 2. Get Profile - Success
-GET http://localhost:8080/api/v1/profile
-X-User-ID: 1
-### 2. Get Profile - Error: Unauthenticated
-GET http://localhost:8080/api/v1/profile
-
-### 3. GET/api/v1/products/
-GET http://localhost:8080/api/v1/products/
+GET {{api}}/profile
 X-User-ID: 1
 
-### 3. GET/api/v1/products/ - Search by SKU or name (q)
-GET http://localhost:8080/api/v1/products/?q=P00&page=1&page_size=20
+### 2. Get Profile - Error UNAUTHENTICATED
+GET {{api}}/profile
+
+### 3. GET products
+GET {{api}}/products/
 X-User-ID: 1
 
-### 3. GET/api/v1/products/- Error UNAUTHENTICATED
-GET http://localhost:8080/api/v1/products/
+### 3. GET products - Search by SKU or name (q)
+GET {{api}}/products/?q=P00&page=1&page_size=20
+X-User-ID: 1
+
+### 3. GET products - Error UNAUTHENTICATED
+GET {{api}}/products/
 
 ### 4. Get Product by ID
-GET http://localhost:8080/api/v1/products/1
+GET {{api}}/products/1
 X-User-ID: 1
 
 ### 4. Get Product by ID - Error PRODUCT_NOT_FOUND
-GET http://localhost:8080/api/v1/products/999
+GET {{api}}/products/999
 X-User-ID: 1
 
-### 5. POST Products
-POST http://localhost:8080/api/v1/products/
+### 5. POST Products (สินค้าใหม่ ใช้ต่อในข้อ 6 และ 14)
+# @name createProduct
+POST {{api}}/products/
 X-User-ID: 1
 Content-Type: application/json
 
 {
-    "sku": "P012",
-  "name": "สินค้า Y",
+  "sku": "P-NEW-{{$randomInt 1000 9999}}",
+  "name": "สินค้าทดสอบ",
   "unit": "อัน",
   "reorder_point": 50
 }
 
-### 5. POST Products- Error VALIDATION_ERROR
-POST http://localhost:8080/api/v1/products/
+### 5. POST Products - Error VALIDATION_ERROR (จุดสั่งซื้อติดลบ)
+POST {{api}}/products/
 X-User-ID: 1
 Content-Type: application/json
 
 {
-    "sku": "P012",
-  "name": "สินค้า OO",
+  "sku": "P-BAD-{{$randomInt 1000 9999}}",
+  "name": "สินค้าทดสอบ",
   "unit": "อัน",
   "reorder_point": -50
 }
 
-### 6. PUT Products
-PUT http://localhost:8080/api/v1/products/239
+### 5. POST Products - Error SKU_ALREADY_EXISTS (SKU ซ้ำกับ seed)
+POST {{api}}/products/
 X-User-ID: 1
 Content-Type: application/json
 
 {
-    "sku": "P015",
-    "name": "สินค้า O2",
-    "unit": "อัน",
-    "reorder_point": 55
+  "sku": "P001",
+  "name": "สินค้าซ้ำ",
+  "unit": "ชิ้น",
+  "reorder_point": 10
 }
 
-### 6. PUT Products- ErrorPRODUCT_NOT_FOUND
-PUT http://localhost:8080/api/v1/products/999
+### 5. POST Products - Error FORBIDDEN (staff เพิ่มสินค้าไม่ได้)
+POST {{api}}/products/
+X-User-ID: 3
+Content-Type: application/json
+
+{
+  "sku": "P-STAFF-{{$randomInt 1000 9999}}",
+  "name": "สินค้าทดสอบ",
+  "unit": "อัน",
+  "reorder_point": 10
+}
+
+### 6. PUT Products (แก้สินค้าจากข้อ 5 และปิดใช้งาน เพื่อใช้ในข้อ 14)
+PUT {{api}}/products/{{createProduct.response.body.$.id}}
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "name": "สินค้าทดสอบ (แก้ไขแล้ว)",
+  "reorder_point": 55,
+  "is_active": false
+}
+
+### 6. PUT Products - Error PRODUCT_NOT_FOUND
+PUT {{api}}/products/999
 X-User-ID: 1
 Content-Type: application/json
 
@@ -75,137 +116,138 @@ Content-Type: application/json
 }
 
 ### 7. Get List Warehouses
-GET http://localhost:8080/api/v1/warehouses/
+GET {{api}}/warehouses/
 X-User-ID: 1
 
-#### 7. Get List Warehouses - Error VALIDATION_ERROR
-GET http://localhost:8080/api/v1/warehouses/?page=1&page_size=500
+### 7. Get List Warehouses - Error VALIDATION_ERROR (page_size เกิน 100)
+GET {{api}}/warehouses/?page=1&page_size=500
 X-User-ID: 1
 
 ### 8. Get Warehouse by ID
-GET http://localhost:8080/api/v1/warehouses/1
+GET {{api}}/warehouses/1
 X-User-ID: 1
-#### 8. Get Warehouse by ID - Error WAREHOUSE_NOT_FOUND
-GET http://localhost:8080/api/v1/warehouses/999
+
+### 8. Get Warehouse by ID - Error WAREHOUSE_NOT_FOUND
+GET {{api}}/warehouses/999
 X-User-ID: 2
 
-### 9. POST Warehouses
-POST http://localhost:8080/api/v1/warehouses/
+### 9. POST Warehouses (คลังใหม่ ใช้ต่อในข้อ 10 และ 11)
+# @name createWarehouse
+POST {{api}}/warehouses/
 X-User-ID: 1
 Content-Type: application/json
 
 {
-  "code": "WH-G",
-  "name": "คลังสินค้า 2",
-  "is_active": true
+  "code": "WH-T{{$randomInt 100 999}}",
+  "name": "คลังทดสอบ"
 }
-### 9. POST Warehouses - Error WAREHOUSE_CODE_TAKEN
-POST http://localhost:8080/api/v1/warehouses/ 
+
+### 9. POST Warehouses - Error WAREHOUSE_CODE_TAKEN (รหัสซ้ำกับ seed)
+POST {{api}}/warehouses/
 X-User-ID: 1
 Content-Type: application/json
 
 {
   "code": "WH-A",
-  "name": "คลังสินค้า 2",
-  "is_active": true
-}      
-
-### 10. PUT Warehouses
-PUT http://localhost:8080/api/v1/warehouses/53
-X-User-ID: 1
-Content-Type: application/json
-
-{
-    "code":"WH-FF",
-  "name": "คลังสาขา 5",
-  "is_active": true
-}  
-### 10.PUT Warehouses - ERROR WAREHOUSE_NOT_FOUND
-PUT http://localhost:8080/api/v1/warehouses/999
-X-User-ID: 1
-Content-Type: application/json
-
-{
-  "name": "คลังสาขา 5",
-  "is_active": true
-} 
-
-### 11.POST transactions/receive
-POST  http://localhost:8080/api/v1/transactions/receive
-X-User-ID: 1
-Content-Type: application/json
-
-{
-  "warehouse_id": 9,
-  "lines": [
-    {
-      "product_id": 3,
-      "quantity": 15
-    }
-  ]
-}
-### 11.POST transactions/receive -ERROR WAREHOUSE_INACTIVE
-POST  http://localhost:8080/api/v1/transactions/receive
-X-User-ID: 1
-Content-Type: application/json
-
-{
-  "warehouse_id": 999,
-  "lines": [
-    {
-      "product_id": 1,
-      "quantity": 10
-    }
-  ]
+  "name": "คลังซ้ำ"
 }
 
-### 12. POST transactions/issue
-POST  http://localhost:8080/api/v1/transactions/issue
+### 10. PUT Warehouses (แก้คลังจากข้อ 9 และปิดใช้งาน เพื่อใช้ในข้อ 11)
+PUT {{api}}/warehouses/{{createWarehouse.response.body.$.id}}
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "name": "คลังทดสอบ (ปิดใช้งาน)",
+  "is_active": false
+}
+
+### 10. PUT Warehouses - Error WAREHOUSE_NOT_FOUND
+PUT {{api}}/warehouses/999
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "name": "คลังสาขา 5",
+  "is_active": true
+}
+
+### 11. POST transactions/receive (รับ P010 เข้า WH-A)
+POST {{api}}/transactions/receive
 X-User-ID: 1
 Content-Type: application/json
 
 {
   "warehouse_id": 1,
   "lines": [
-    {
-      "product_id": 1,
-      "quantity": 10
-    }
+    { "product_id": 10, "quantity": 15 }
   ]
 }
 
-### 12. POST transactions/issue ERROR WAREHOUSE_NOT_FOUND
-POST  http://localhost:8080/api/v1/transactions/issue
+### 11. POST transactions/receive - Error WAREHOUSE_INACTIVE (คลังที่ปิดใช้งานในข้อ 10)
+POST {{api}}/transactions/receive
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "warehouse_id": {{createWarehouse.response.body.$.id}},
+  "lines": [
+    { "product_id": 1, "quantity": 10 }
+  ]
+}
+
+### 12. POST transactions/issue (เบิก P001 จาก WH-A ใช้ต่อในข้อ 15)
+# @name issueStock
+POST {{api}}/transactions/issue
+X-User-ID: 3
+Content-Type: application/json
+
+{
+  "warehouse_id": 1,
+  "lines": [
+    { "product_id": 1, "quantity": 10 }
+  ]
+}
+
+### 12. POST transactions/issue - Error WAREHOUSE_NOT_FOUND
+POST {{api}}/transactions/issue
 X-User-ID: 1
 Content-Type: application/json
 
 {
   "warehouse_id": 999,
   "lines": [
-    {
-      "product_id": 1,
-      "quantity": 10
-    }
+    { "product_id": 1, "quantity": 10 }
   ]
 }
 
-### 13.POST transactions/transfer
-POST  http://localhost:8080/api/v1/transactions/transfer
+### 12. POST transactions/issue - Error INSUFFICIENT_STOCK (เบิกเกินยอด)
+POST {{api}}/transactions/issue
+X-User-ID: 1
+Content-Type: application/json
+
+{
+  "warehouse_id": 1,
+  "lines": [
+    { "product_id": 3, "quantity": 1000 }
+  ]
+}
+
+### 13. POST transactions/transfer (โอน P008 จาก WH-A ไป WH-B)
+POST {{api}}/transactions/transfer
 X-User-ID: 1
 Content-Type: application/json
 
 {
   "from_warehouse_id": 1,
-  "to_warehouse_id": 43,
+  "to_warehouse_id": 2,
   "lines": [
-    {
-      "product_id": 8,
-      "quantity": 10
-    }
+    { "product_id": 8, "quantity": 10 }
   ]
 }
-### 13.POST transactions/transfer ERROR VALIDATION_ERROR
-POST  http://localhost:8080/api/v1/transactions/transfer
+
+### 13. POST transactions/transfer - Error VALIDATION_ERROR (คลังต้นทางกับปลายทางเดียวกัน)
+POST {{api}}/transactions/transfer
 X-User-ID: 1
 Content-Type: application/json
 
@@ -213,78 +255,80 @@ Content-Type: application/json
   "from_warehouse_id": 1,
   "to_warehouse_id": 1,
   "lines": [
-    {
-      "product_id": 8,
-      "quantity": 10
-    }
+    { "product_id": 8, "quantity": 10 }
   ]
 }
 
-### 14.POST transactions/adjust
-POST  http://localhost:8080/api/v1/transactions/adjust
+### 14. POST transactions/adjust (ปรับยอด P001 ใน WH-A เป็น 100)
+# ถ้ายอดเท่า 100 อยู่แล้ว (เช่นรันซ้ำ) จะได้ 200 "ไม่มีการเปลี่ยนแปลงยอดสินค้า" แทน 201
+POST {{api}}/transactions/adjust
 X-User-ID: 1
 Content-Type: application/json
 
 {
   "warehouse_id": 1,
   "lines": [
-    {
-      "product_id": 1,
-      "actual_quantity": 100
-    }
+    { "product_id": 1, "actual_quantity": 100 }
   ]
 }
 
-### 14.POST transactions/adjust ERROR PRODUCT_INACTIVE
-POST  http://localhost:8080/api/v1/transactions/adjust
+### 14. POST transactions/adjust - Error PRODUCT_INACTIVE (สินค้าที่ปิดใช้งานในข้อ 6)
+POST {{api}}/transactions/adjust
 X-User-ID: 1
 Content-Type: application/json
 
 {
   "warehouse_id": 1,
   "lines": [
-    {
-      "product_id": 33,
-      "actual_quantity": 100
-    }
+    { "product_id": {{createProduct.response.body.$.id}}, "actual_quantity": 100 }
   ]
 }
 
-### 15. POST /api/v1/transactions/:id/reversal
-POST  http://localhost:8080/api/v1/transactions/89/reversal
+### 15. POST transactions/:id/reversal (กลับรายการเบิกจากข้อ 12)
+POST {{api}}/transactions/{{issueStock.response.body.$.id}}/reversal
 X-User-ID: 1
 
-### 15. POST /api/v1/transactions/:id/reversal ERROR ALREADY_REVERSED
-POST  http://localhost:8080/api/v1/transactions/89/reversal
+### 15. POST transactions/:id/reversal - Error ALREADY_REVERSED (กลับเอกสารเดิมซ้ำ)
+POST {{api}}/transactions/{{issueStock.response.body.$.id}}/reversal
+X-User-ID: 1
+
+### 15. POST transactions/:id/reversal - Error DOCUMENT_NOT_FOUND
+POST {{api}}/transactions/999999/reversal
 X-User-ID: 1
 
 ### 16. GET stock-balances
-GET http://localhost:8080/api/v1/stock-balances/?warehouse_id=1
+GET {{api}}/stock-balances/?warehouse_id=1
 X-User-ID: 1
-### 16. List Stock Balances - ERROR VALIDATION_ERROR
-GET http://localhost:8080/api/v1/stock-balances/?warehouse_id=-1
+
+### 16. GET stock-balances - Error VALIDATION_ERROR
+GET {{api}}/stock-balances/?warehouse_id=-1
 X-User-ID: 1
 
 ### 17. GET movements
-GET http://localhost:8080/api/v1/movements/?warehouse_id=1
+GET {{api}}/movements/?warehouse_id=1
 X-User-ID: 1
+
 ### 17. GET movements - Filter by product and date range
-GET http://localhost:8080/api/v1/movements/?product_id=1&warehouse_id=1&from=2026-11-01&to=2026-12-31
+GET {{api}}/movements/?product_id=1&warehouse_id=1&from=2026-11-01&to=2026-12-31
 X-User-ID: 1
-### 17. GET movements - ERROR VALIDATION_ERROR (product_id)
-GET http://localhost:8080/api/v1/movements/?product_id=0
+
+### 17. GET movements - Error VALIDATION_ERROR (product_id)
+GET {{api}}/movements/?product_id=0
 X-User-ID: 1
-### 17. GET movements - ERROR VALIDATION_ERROR
-GET http://localhost:8080/api/v1/movements/?from=09-12-2026
+
+### 17. GET movements - Error VALIDATION_ERROR (รูปแบบวันที่)
+GET {{api}}/movements/?from=09-12-2026
 X-User-ID: 1
 
 ### 18. GET low-stock
-GET http://localhost:8080/api/v1/low-stock/
+GET {{api}}/low-stock/
 X-User-ID: 1
-### 18. GET movements - ERROR UNAUTHENTICATED
-GET http://localhost:8080/api/v1/low-stock/
 
-### 19. GET USERS
-GET http://localhost:8080/api/v1/users
-### 19. GET USERS - ERROR UNAUTHENTICATED
-GET http://localhost:8080/api/v1/users-invalid
+### 18. GET low-stock - Error UNAUTHENTICATED
+GET {{api}}/low-stock/
+
+### 19. GET users (public ไม่ต้องส่ง X-User-ID)
+GET {{api}}/users
+
+### 19. GET users - Error UNAUTHENTICATED (path อื่นใต้ /api/v1 ผ่าน middleware Auth ก่อนจึงได้ 401)
+GET {{api}}/users-invalid
