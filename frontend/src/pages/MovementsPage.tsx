@@ -1,10 +1,6 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useState } from 'react'
+import { useState } from "react";
 import {
   listMovements,
   listProducts,
@@ -154,7 +150,7 @@ function MovementsPage() {
           />
         </div>
 
-        <div>
+        <div className="movements-filter__field">
           <label htmlFor="movement-product">สินค้า</label>
           <select
             id="movement-product"
@@ -177,7 +173,7 @@ function MovementsPage() {
           </select>
         </div>
 
-        <div>
+        <div className="movements-filter__field">
           <label htmlFor="movement-warehouse">คลังสินค้า</label>
           <select
             id="movement-warehouse"
