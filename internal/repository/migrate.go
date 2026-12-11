@@ -8,7 +8,9 @@ import (
 	"gorm.io/gorm"
 )
 
-func Migrate(db *gorm.DB) error {
+func Migrate(ctx context.Context, db *gorm.DB) error {
+	db = db.WithContext(ctx)
+
 	if err := db.AutoMigrate(
 		&UserModel{},
 		&ProductModel{},
@@ -30,6 +32,8 @@ func Migrate(db *gorm.DB) error {
 	}
 
 	for _, sequence := range documentSequences {
+		// ชื่อ Sequence เป็นชื่อ object ใช้ placeholder (?) ไม่ได้
+		// จึงใช้เฉพาะชื่อจากรายการคงที่ด้านบน ไม่รับค่าจากผู้ใช้
 		query := "CREATE SEQUENCE IF NOT EXISTS " + sequence + " START WITH 1"
 
 		if err := db.Exec(query).Error; err != nil {
@@ -101,6 +105,8 @@ func InitializeDocumentSequences(ctx context.Context, db *gorm.DB) error {
 				IsCalled  bool  `gorm:"column:is_called"`
 			}
 
+			// ชื่อ Sequence อยู่หลัง FROM จึงเป็นชื่อ object ใช้ placeholder (?) ไม่ได้
+			// seq.Sequence มาจาก getDocumentSequence ซึ่งคืนได้เฉพาะชื่อคงที่ในโค้ด
 			query := fmt.Sprintf(
 				"SELECT last_value, is_called FROM %s",
 				seq.Sequence,

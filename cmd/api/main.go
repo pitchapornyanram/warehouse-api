@@ -27,7 +27,7 @@ func main() {
 	_ = db
 
 	// 3. Migration
-	if err := repository.Migrate(db); err != nil {
+	if err := repository.Migrate(context.Background(), db); err != nil {
 		log.Fatalf("migrate: %v", err)
 	}
 	if err := repository.Seed(context.Background(), db); err != nil {
