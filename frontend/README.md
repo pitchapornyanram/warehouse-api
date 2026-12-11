@@ -1,75 +1,95 @@
-# React + TypeScript + Vite
+# Frontend ระบบคลังสินค้าหลายคลัง (ระบบ C)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## 1. ภาพรวม
 
-Currently, two official plugins are available:
+TODO: อธิบาย 2–3 ประโยค
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 2. สิ่งที่ต้องติดตั้งก่อน
 
-## React Compiler
+TODO: ระบุพร้อมเวอร์ชัน (Node.js, package manager)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 3. วิธีรัน
 
-## Expanding the ESLint configuration
+TODO: คำสั่งทีละบรรทัด ตั้งแต่เปิด backend จนเปิดหน้าเว็บได้
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 4. วิธีรัน test
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+test ไม่เรียก API จริง จึงไม่ต้องเปิด backend หรือฐานข้อมูล
+ต้องติดตั้ง dependency ก่อน (`npm install` ในโฟลเดอร์ `frontend/`)
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+| คำสั่ง | ใช้ทำอะไร |
+|---|---|
+| `npm test` | รัน test ทั้งหมดครั้งเดียวแล้วจบ (ใช้ตอนตรวจงาน) |
+| `npm run test:watch` | โหมด watch รันใหม่อัตโนมัติทุกครั้งที่บันทึกไฟล์ (ใช้ตอนเขียนโค้ด) |
+| `npx vitest run src/api/errors.test.ts` | รันเฉพาะไฟล์เดียว |
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+ผลที่ควรได้: `Test Files 6 passed`, `Tests 32 passed`
 
-```
+เครื่องมือ: Vitest + React Testing Library บน jsdom
+(ตั้งค่าใน `vitest.config.ts` และ `src/test/setup.ts`)
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+### test ที่มี
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| ไฟล์ | ประเภท | ตรวจอะไร |
+|---|---|---|
+| `src/hooks/useQueryParams.test.ts` | logic | อ่านเลขหน้า/id จาก URL รับเฉพาะจำนวนเต็มบวก |
+| `src/schemas/productSchema.test.ts` | logic | กฎ validate ฟอร์มสินค้าด้วย zod และข้อความภาษาไทย |
+| `src/lib/formErrors.test.ts` | logic | แปลง error ของ zod เป็น error รายช่อง |
+| `src/api/errors.test.ts` | logic | แปล error code จาก backend เป็นข้อความที่ผู้ใช้อ่านเข้าใจ ไม่แสดง code ดิบ |
+| `src/components/QueryState.test.tsx` | component | 4 สถานะ: โหลด, error (พร้อมปุ่มลองใหม่), ว่าง, มีข้อมูล |
+| `src/components/ProductForm.test.tsx` | component | validate ก่อนส่ง, SKU ซ้ำแสดงที่ช่อง SKU, ปุ่มถูกปิดระหว่างส่ง |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## 5. Environment variables
 
-```
+ค่าตัวอย่างอยู่ใน `.env.example` ถ้าไม่สร้างไฟล์ `.env` ระบบจะใช้ค่า default ในตารางนี้ (กำหนดไว้ใน `src/api/client.ts`)
+
+| ชื่อ | ความหมาย | ค่า default |
+|---|---|---|
+| `VITE_API_BASE_URL` | path นำหน้าของทุก API ที่ frontend เรียก | `/api/v1` |
+
+ชื่อต้องขึ้นต้นด้วย `VITE_` เพราะ Vite จะส่งเฉพาะตัวแปรที่ขึ้นต้นแบบนี้เข้าไปในโค้ดฝั่งเบราว์เซอร์
+ส่วนที่อยู่ของ backend (`http://localhost:8080`) กำหนดใน proxy ของ `vite.config.ts` ไม่ได้อยู่ใน env
+
+## 6. โครงสร้างโปรเจกต์
+
+TODO: อธิบายหน้าที่ของแต่ละโฟลเดอร์ใน `src/`
+
+## 7. การจัดการ CORS
+
+เลือกใช้ **proxy ของ Vite** (`vite.config.ts`) โดยส่งต่อทุก request ที่ขึ้นต้นด้วย `/api` ไปที่ `http://localhost:8080`
+
+- เบราว์เซอร์เรียก API ที่ origin เดียวกับหน้าเว็บ (dev server ของ Vite) จึงไม่เกิดปัญหา CORS
+- ไม่ต้องแก้ backend และไม่ต้องเปิด CORS ให้ origin อื่นเรียก backend ได้
+- frontend เรียก API ด้วย path แบบ relative (`/api/v1`) จึงไม่ต้องรู้ที่อยู่จริงของ backend
+
+ข้อจำกัด: proxy นี้ทำงานเฉพาะ `npm run dev` และ `npm run preview` ถ้า deploy จริงต้องใช้ reverse proxy (เช่น nginx) หรือเปิด CORS ที่ backend แทน
+
+## 8. การเปลี่ยนแปลง API
+
+แก้ทั้ง backend และ `docs/api-spec.md` ให้ตรงกัน
+
+| การเปลี่ยนแปลง | เหตุผล |
+|---|---|
+| เพิ่ม `GET /api/v1/users` แบบไม่ต้องส่ง `X-User-ID` | ตัวเลือกผู้ใช้ต้องแสดงรายชื่อก่อนจะเลือกผู้ใช้ได้ จึงยังไม่มี ID ให้ส่ง |
+| เพิ่ม query `q` ใน `GET /products/` | โจทย์ให้ค้นหาสินค้าด้วย SKU หรือชื่อ |
+| เพิ่ม query `product_id` และ field `is_reversed` ใน `GET /movements/` | โจทย์ให้กรองประวัติตามสินค้า และแสดงว่ารายการไหนถูกกลับแล้ว |
+| เพิ่ม field `unit` และ `reorder_point` ใน `GET /stock-balances/` | หน้ายอดคงเหลือต้องแสดงหน่วยและจุดสั่งซื้อ |
+| ให้ `PUT /products/:id` แก้ `sku` และ `PUT /warehouses/:id` แก้ `code` ได้ | ฟอร์มแก้ไขสินค้าต้องแก้ SKU ได้ |
+| เพิ่ม `SKU_ALREADY_EXISTS` ในตาราง error ของ API spec | ให้ตรงกับที่ endpoint สินค้าตอบจริง และ frontend ใช้แสดง error ที่ช่อง SKU |
+
+TODO: เพิ่มตัวอย่าง `GET /products/?q=` และ `GET /movements/?product_id=` ใน `docs/requests.http` ให้ครบ แล้วลบบรรทัดนี้
+
+## 9. วิธีจัดการ CSS และ library ที่เพิ่มเอง
+
+TODO: เลือกวิธีจัดการ CSS เพราะอะไร และ library ที่เพิ่มนอกเหนือจากที่กำหนด ใช้ทำอะไร ทำไมไม่เขียนเอง
+
+## 10. สิ่งที่ยังไม่เสร็จหรือข้อจำกัดที่รู้อยู่
+
+TODO: ถ้าไม่มีให้เขียนว่าไม่มี
+
+## 11. การใช้ AI
+
+TODO:
+- เครื่องมือที่ใช้
+- ใช้กับส่วนไหนบ้าง และส่วนไหนเขียนเองทั้งหมด
+- อย่างน้อย 2 ตัวอย่างที่ AI เสนอมาแล้วไม่ใช้หรือแก้ไข พร้อมเหตุผล
