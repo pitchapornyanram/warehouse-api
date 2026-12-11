@@ -2,15 +2,42 @@
 
 ## 1. ภาพรวม
 
-TODO: อธิบาย 2–3 ประโยค
+Frontend ของระบบคลังสินค้าหลายคลัง (ระบบ C) สร้างด้วย React + TypeScript + Vite เรียกใช้ API จาก backend ในโฟลเดอร์หลักของ repository นี้
+ผู้ใช้เลือกตัวตนจากตัวเลือกผู้ใช้ที่ส่วนหัวแทนการ login แล้วจัดการสินค้า ดูยอดคงเหลือแยกสินค้าและคลัง ทำรายการรับเข้า เบิกออก โอน ปรับยอด ดูประวัติพร้อมกลับรายการ และดูรายงานสินค้าต่ำกว่าจุดสั่งซื้อ
+หน้าจอเปลี่ยนตามสิทธิ์ของผู้ใช้ (admin / staff) ทันที โดย backend เป็นผู้ตัดสินสิทธิ์จริง
 
 ## 2. สิ่งที่ต้องติดตั้งก่อน
 
-TODO: ระบุพร้อมเวอร์ชัน (Node.js, package manager)
+| เครื่องมือ | เวอร์ชัน | หมายเหตุ |
+|---|---|---|
+| Node.js | 22.12 ขึ้นไป (พัฒนาด้วย 22.16.0) | Vitest 5 รองรับ `^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0` |
+| npm | 10 ขึ้นไป (พัฒนาด้วย 10.9.2) | มากับ Node.js |
+| Backend และเครื่องมือของ backend | ตาม README หลักของ repository | Go, Docker, Docker Compose |
 
 ## 3. วิธีรัน
 
-TODO: คำสั่งทีละบรรทัด ตั้งแต่เปิด backend จนเปิดหน้าเว็บได้
+**1) เปิด backend** (รายละเอียดอยู่ใน README หลักของ repository) จากโฟลเดอร์หลักของ repository:
+
+```
+copy .env.example .env
+docker compose up -d
+go run ./cmd/api
+```
+
+backend จะทำงานที่ `http://localhost:8080` และสร้างตารางพร้อมข้อมูลตัวอย่าง (seed) ให้เองตอนเริ่ม
+
+**2) เปิด frontend** ในอีกหน้าต่าง terminal:
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+**3) เปิดเว็บ** ที่ `http://localhost:5173` แล้วเลือกผู้ใช้จากตัวเลือกด้านบน (Admin 1, Admin 2, Staff 1, Staff 2)
+
+ไม่ต้องสร้างไฟล์ `.env` ของ frontend ถ้าใช้ค่า default (ดูหัวข้อ 5)
+คำสั่ง `copy` ใช้บน Windows ถ้าใช้ macOS หรือ Linux ให้ใช้ `cp` แทน
 
 ## 4. วิธีรัน test
 
@@ -59,7 +86,20 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 
 ## 6. โครงสร้างโปรเจกต์
 
-TODO: อธิบายหน้าที่ของแต่ละโฟลเดอร์ใน `src/`
+```
+src/
+  api/         ชั้นเรียก API ทั้งหมด: client กลาง (ใส่ X-User-ID, แปลง error), ฟังก์ชันแต่ละ endpoint, type ของ request/response และการแปล error code เป็นข้อความ
+  components/  component ที่ใช้ซ้ำหลายหน้า เช่น Layout, ตัวเลือกผู้ใช้, ฟอร์มสินค้า, หน้าต่างยืนยัน, pagination, 4 สถานะของการโหลดข้อมูล, ยอดคงเหลือในฟอร์มทำรายการ
+  contexts/    ข้อมูลผู้ใช้ที่เลือกอยู่ (React Context) แยกเป็น context object, Provider และ hook useUser
+  hooks/       custom hook เช่น useQueryParams สำหรับอ่าน/เขียนตัวกรองและเลขหน้าใน URL
+  lib/         ฟังก์ชันช่วยที่ไม่ผูกกับ component: query key, QueryClient, สิทธิ์ตาม role, แปลง error ของ zod, คำนวณยอด, ข้อความภาษาไทยของค่าจาก backend
+  pages/       หน้าจอแต่ละหน้าตาม route (สินค้า, ยอดคงเหลือ, ทำรายการ, ประวัติ, รายงาน, ไม่พบหน้า)
+  schemas/     กฎ validate ฟอร์มด้วย zod (ฟอร์มสินค้า และฟอร์มทำรายการ)
+  test/        ไฟล์ตั้งค่าที่รันก่อน test ทุกไฟล์
+```
+
+ไฟล์ test (`*.test.ts`, `*.test.tsx`) วางไว้ข้างไฟล์ที่ทดสอบ
+`App.tsx` กำหนด route ทั้งหมด และ `main.tsx` ครอบแอปด้วย QueryClientProvider, BrowserRouter และ UserProvider
 
 ## 7. การจัดการ CORS
 
@@ -88,7 +128,18 @@ TODO: อธิบายหน้าที่ของแต่ละโฟล�
 
 ## 9. วิธีจัดการ CSS และ library ที่เพิ่มเอง
 
-TODO: เลือกวิธีจัดการ CSS เพราะอะไร และ library ที่เพิ่มนอกเหนือจากที่กำหนด ใช้ทำอะไร ทำไมไม่เขียนเอง
+**CSS:** ใช้ CSS ธรรมดา (`src/index.css` และ `src/App.css`) ไม่ใช้ UI library
+- สีหลักกำหนดเป็น CSS variables (เช่น `--danger`, `--text-muted`) ใน `index.css` และรองรับ dark mode ด้วย `prefers-color-scheme`
+- รองรับมือถือด้วย media query และให้ตารางเลื่อนแนวนอนได้บนจอแคบ
+- เหตุผล: หน้าจอของระบบเป็นฟอร์มและตารางไม่ซับซ้อน CSS ธรรมดาพอ ไม่ต้องเพิ่ม dependency และอธิบายได้ทุกบรรทัด
+
+**Library ที่เพิ่มนอกเหนือจากที่โจทย์กำหนด:** ทั้งหมดเป็นเครื่องมือช่วย test
+
+| Library | ใช้ทำอะไร | ทำไมไม่เขียนเอง |
+|---|---|---|
+| `jsdom` | จำลอง DOM ของเบราว์เซอร์ให้ Vitest render component ได้ใน Node | การจำลอง DOM ทั้งระบบเขียนเองไม่ได้ในเวลาที่มี และเป็นมาตรฐานที่ Vitest รองรับ |
+| `@testing-library/user-event` | จำลองการพิมพ์ คลิก และเลือก option แบบผู้ใช้จริง (รวม focus และ event ต่อเนื่อง) | `fireEvent` ยิง event ทีละตัว ไม่เหมือนการใช้งานจริง |
+| `@testing-library/jest-dom` | matcher ที่อ่านง่าย เช่น `toBeDisabled()`, `toHaveAccessibleDescription()` | เขียนเองได้แต่ยาวและซ้ำ ตัวนี้เป็นของคู่กับ React Testing Library |
 
 ## 10. สิ่งที่ยังไม่เสร็จหรือข้อจำกัดที่รู้อยู่
 
