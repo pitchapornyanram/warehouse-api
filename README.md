@@ -122,7 +122,8 @@ warehouse-api/
 ├── docs/
 │   ├── api-spec.md          # เอกสารรายละเอียด API
 │   ├── database.md          # คำอธิบายการออกแบบฐานข้อมูล
-│   ├── ER-Diagram.md        # แผนภาพความสัมพันธ์ของฐานข้อมูล (Mermaid)
+│   ├── erd.png              # ER Diagram (export จาก ER-Diagram.md)
+│   ├── ER-Diagram.md        # แผนภาพความสัมพันธ์ของฐานข้อมูล (source แบบ Mermaid)
 │   ├── requests.http        # HTTP Requests สำหรับทดสอบ API
 │   └── schema.sql           # Schema จริงที่ AutoMigrate สร้าง (export ด้วย pg_dump)
 ├── frontend/                # Frontend (React + TypeScript) ดูรายละเอียดที่ frontend/README.md
