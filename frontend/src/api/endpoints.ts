@@ -5,7 +5,6 @@ import type {
   AdjustRequest,
   AdjustResult,
   CreateProductRequest,
-  CreateWarehouseRequest,
   IssueRequest,
   LowStockItem,
   MovementParams,
@@ -20,7 +19,6 @@ import type {
   StockDocument,
   TransferRequest,
   UpdateProductRequest,
-  UpdateWarehouseRequest,
   UserOption,
   UserProfile,
   Warehouse,
@@ -43,9 +41,6 @@ export const listProducts = (params: ProductParams = {}) =>
     query: { ...params },
   })
 
-export const getProduct = (id: number) =>
-  request<Product>(`/products/${id}`)
-
 export const createProduct = (data: CreateProductRequest) =>
   request<Product>('/products/', {
     method: 'POST',
@@ -66,24 +61,6 @@ export const updateProduct = (
 export const listWarehouses = (params: PageParams = {}) =>
   request<Paged<Warehouse>>('/warehouses/', {
     query: { ...params },
-  })
-
-export const getWarehouse = (id: number) =>
-  request<Warehouse>(`/warehouses/${id}`)
-
-export const createWarehouse = (data: CreateWarehouseRequest) =>
-  request<Warehouse>('/warehouses/', {
-    method: 'POST',
-    body: data,
-  })
-
-export const updateWarehouse = (
-  id: number,
-  data: UpdateWarehouseRequest
-) =>
-  request<Warehouse>(`/warehouses/${id}`, {
-    method: 'PUT',
-    body: data,
   })
 
 // ---------- Transactions ----------
