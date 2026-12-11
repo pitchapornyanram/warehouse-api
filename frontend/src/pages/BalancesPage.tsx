@@ -8,7 +8,7 @@ import {
   listWarehouses,
 } from '../api/endpoints'
 import { getErrorMessage } from '../api/errors'
-import { useUser } from '../contexts/UserContext'
+import { useUser } from '../contexts/useUser'
 import Pagination from '../components/Pagination'
 import QueryState from '../components/QueryState'
 import { queryKeys } from '../lib/queryKeys'

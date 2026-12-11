@@ -10,10 +10,11 @@ import {
   transferStock,
 } from "../api/endpoints";
 import type { AdjustResult } from "../api/types";
-import { useUser } from "../contexts/UserContext";
+import { useUser } from "../contexts/useUser";
 import QueryState from "../components/QueryState";
 import AvailableStock from "../components/AvailableStock";
 import { queryKeys } from "../lib/queryKeys";
+import { ADJUST_NO_CHANGE_MESSAGE } from "../lib/labels";
 import {
   parseTransactionForm,
   type TransactionType,
@@ -113,9 +114,9 @@ function NewTransactionPage() {
           }),
         ]);
       } else {
-        // กรณียอดสินค้าไม่เปลี่ยนแปลง
+        // กรณียอดสินค้าไม่เปลี่ยนแปลง: ใช้ข้อความของ frontend ไม่แสดง message จาก server
         setCreatedDocNo("");
-        setSuccessMessage(result.message);
+        setSuccessMessage(ADJUST_NO_CHANGE_MESSAGE);
       }
     },
 

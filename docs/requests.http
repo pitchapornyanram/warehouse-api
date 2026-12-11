@@ -12,6 +12,10 @@ GET http://localhost:8080/api/v1/profile
 GET http://localhost:8080/api/v1/products/
 X-User-ID: 1
 
+### 3. GET/api/v1/products/ - Search by SKU or name (q)
+GET http://localhost:8080/api/v1/products/?q=P00&page=1&page_size=20
+X-User-ID: 1
+
 ### 3. GET/api/v1/products/- Error UNAUTHENTICATED
 GET http://localhost:8080/api/v1/products/
 
@@ -263,6 +267,12 @@ X-User-ID: 1
 
 ### 17. GET movements
 GET http://localhost:8080/api/v1/movements/?warehouse_id=1
+X-User-ID: 1
+### 17. GET movements - Filter by product and date range
+GET http://localhost:8080/api/v1/movements/?product_id=1&warehouse_id=1&from=2026-11-01&to=2026-12-31
+X-User-ID: 1
+### 17. GET movements - ERROR VALIDATION_ERROR (product_id)
+GET http://localhost:8080/api/v1/movements/?product_id=0
 X-User-ID: 1
 ### 17. GET movements - ERROR VALIDATION_ERROR
 GET http://localhost:8080/api/v1/movements/?from=09-12-2026

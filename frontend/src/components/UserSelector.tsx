@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { ChangeEvent } from 'react'
-import { useUser } from '../contexts/UserContext'
+import { useUser } from '../contexts/useUser'
 
 function UserSelector() {
   const { users, currentUser, usersLoading, error, selectUser } = useUser()

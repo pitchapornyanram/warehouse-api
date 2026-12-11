@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router'
-import { useUser } from '../contexts/UserContext'
+import { useUser } from '../contexts/useUser'
 import UserSelector from './UserSelector'
 
 const NAV_ITEMS = [
