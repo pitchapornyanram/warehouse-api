@@ -11,6 +11,7 @@ import { getErrorMessage } from '../api/errors'
 import { useUser } from '../contexts/useUser'
 import Pagination from '../components/Pagination'
 import QueryState from '../components/QueryState'
+import ScrollableTable from '../components/ScrollableTable'
 import { queryKeys } from '../lib/queryKeys'
 import { useQueryParams } from '../hooks/useQueryParams'
 import { toLowStockLookup } from '../lib/stock'
@@ -160,55 +161,57 @@ function BalancesPage() {
       >
         {balancesQuery.data && (
           <>
-            <table>
-              <thead>
-                <tr>
-                  <th>รหัสสินค้า</th>
-                  <th>ชื่อสินค้า</th>
-                  <th>หน่วย</th>
-                  <th>รหัสคลัง</th>
-                  <th>ชื่อคลัง</th>
-                  <th>จำนวนคงเหลือ</th>
-                  <th>จุดสั่งซื้อ</th>
-                  <th>สถานะ</th>
-                </tr>
-              </thead>
+            <ScrollableTable label="ตารางยอดคงเหลือ">
+              <table>
+                <thead>
+                  <tr>
+                    <th>รหัสสินค้า</th>
+                    <th>ชื่อสินค้า</th>
+                    <th>หน่วย</th>
+                    <th>รหัสคลัง</th>
+                    <th>ชื่อคลัง</th>
+                    <th>จำนวนคงเหลือ</th>
+                    <th>จุดสั่งซื้อ</th>
+                    <th>สถานะ</th>
+                  </tr>
+                </thead>
 
-              <tbody>
-                {balancesQuery.data.data.map((balance) => {
-                  const lowItem = lowStockLookup.get(balance.product_id)
+                <tbody>
+                  {balancesQuery.data.data.map((balance) => {
+                    const lowItem = lowStockLookup.get(balance.product_id)
 
-                  return (
-                    <tr
-                      key={`${balance.product_id}-${balance.warehouse_id}`}
-                      className={lowItem ? 'balance-row--low' : undefined}
-                    >
-                      <td>{balance.product_sku}</td>
-                      <td>{balance.product_name}</td>
-                      <td>{balance.unit}</td>
-                      <td>{balance.warehouse_code}</td>
-                      <td>{balance.warehouse_name}</td>
-                      <td>{balance.quantity}</td>
-                      <td>{balance.reorder_point}</td>
-                      <td>
-                        {lowStockQuery.isPending ? (
-                          'กำลังตรวจสอบ...'
-                        ) : lowStockQuery.isError ? (
-                          '—'
-                        ) : lowItem ? (
-                          <span className="stock-status--low">
-                            ยอดรวมทุกคลังต่ำกว่าจุดสั่งซื้อ (รวม{' '}
-                            {lowItem.total_quantity} / {lowItem.reorder_point})
-                          </span>
-                        ) : (
-                          'ปกติ'
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                    return (
+                      <tr
+                        key={`${balance.product_id}-${balance.warehouse_id}`}
+                        className={lowItem ? 'balance-row--low' : undefined}
+                      >
+                        <td>{balance.product_sku}</td>
+                        <td>{balance.product_name}</td>
+                        <td>{balance.unit}</td>
+                        <td>{balance.warehouse_code}</td>
+                        <td>{balance.warehouse_name}</td>
+                        <td>{balance.quantity}</td>
+                        <td>{balance.reorder_point}</td>
+                        <td>
+                          {lowStockQuery.isPending ? (
+                            'กำลังตรวจสอบ...'
+                          ) : lowStockQuery.isError ? (
+                            '—'
+                          ) : lowItem ? (
+                            <span className="stock-status--low">
+                              ต่ำกว่าจุดสั่งซื้อ (รวม {lowItem.total_quantity}/
+                              {lowItem.reorder_point})
+                            </span>
+                          ) : (
+                            'ปกติ'
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </ScrollableTable>
 
             <Pagination
               page={balancesQuery.data.page}

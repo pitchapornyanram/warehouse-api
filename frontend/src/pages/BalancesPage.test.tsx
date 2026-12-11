@@ -89,7 +89,7 @@ describe('BalancesPage', () => {
 
     expect(lowRow).toHaveClass('balance-row--low')
     expect(
-      await within(lowRow).findByText(/ยอดรวมทุกคลังต่ำกว่าจุดสั่งซื้อ \(รวม 25 \/ 30\)/),
+      await within(lowRow).findByText(/ต่ำกว่าจุดสั่งซื้อ \(รวม 25\/30\)/),
     ).toBeInTheDocument()
 
     expect(normalRow).not.toHaveClass('balance-row--low')

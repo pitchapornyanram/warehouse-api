@@ -62,7 +62,7 @@ describe('NewTransactionPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'บันทึกรับสินค้า' }))
+    await user.click(await screen.findByRole('button', { name: 'บันทึกรับเข้า' }))
 
     expect(screen.getByLabelText('คลังสินค้า')).toHaveAccessibleDescription('กรุณาเลือกคลังสินค้า')
     expect(screen.getByLabelText('สินค้ารายการที่ 1')).toHaveAccessibleDescription('กรุณาเลือกสินค้า')
@@ -78,7 +78,7 @@ describe('NewTransactionPage', () => {
     await user.selectOptions(screen.getByLabelText('สินค้ารายการที่ 1'), '1')
     await user.click(screen.getByRole('button', { name: '+ เพิ่มสินค้า' }))
     await user.selectOptions(screen.getByLabelText('สินค้ารายการที่ 2'), '1')
-    await user.click(screen.getByRole('button', { name: 'บันทึกเบิกสินค้า' }))
+    await user.click(screen.getByRole('button', { name: 'บันทึกเบิกออก' }))
 
     expect(screen.getByLabelText('สินค้ารายการที่ 2')).toHaveAccessibleDescription(
       'สินค้านี้ถูกเลือกในบรรทัดอื่นแล้ว',
@@ -104,7 +104,7 @@ describe('NewTransactionPage', () => {
     await user.selectOptions(screen.getByLabelText('สินค้ารายการที่ 1'), '2')
     await user.clear(screen.getByLabelText('จำนวน'))
     await user.type(screen.getByLabelText('จำนวน'), '15')
-    await user.click(screen.getByRole('button', { name: 'บันทึกรับสินค้า' }))
+    await user.click(screen.getByRole('button', { name: 'บันทึกรับเข้า' }))
 
     expect(receiveStock).toHaveBeenCalledWith({
       warehouse_id: 1,

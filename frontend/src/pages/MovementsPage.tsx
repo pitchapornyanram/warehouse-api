@@ -11,6 +11,7 @@ import type { MovementParams } from "../api/types";
 import { useUser } from "../contexts/useUser";
 import Pagination from "../components/Pagination";
 import QueryState from "../components/QueryState";
+import ScrollableTable from "../components/ScrollableTable";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { getErrorMessage } from "../api/errors";
 import { queryKeys } from "../lib/queryKeys";
@@ -208,65 +209,67 @@ function MovementsPage() {
       >
         {movementsQuery.data && (
           <>
-            <table>
-              <thead>
-                <tr>
-                  <th>วันที่</th>
-                  <th>เลขที่เอกสาร</th>
-                  <th>ประเภท</th>
-                  <th>รหัสสินค้า</th>
-                  <th>ชื่อสินค้า</th>
-                  <th>คลังสินค้า</th>
-                  <th>จำนวนที่เปลี่ยนแปลง</th>
-                  <th>สถานะ</th>
-                  <th>การดำเนินการ</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {movementsQuery.data.data.map((movement) => (
-                  <tr key={movement.movement_id}>
-                    <td>
-                      {formatDateTime(movement.created_at)}
-                    </td>
-                    <td>{movement.doc_no}</td>
-                    <td>{documentTypeLabel(movement.document_type)}</td>
-                    <td>{movement.product_sku}</td>
-                    <td>{movement.product_name}</td>
-                    <td>
-                      {movement.warehouse_code} - {movement.warehouse_name}
-                    </td>
-                    <td>
-                      {movement.quantity_change > 0 ? "+" : ""}
-                      {movement.quantity_change}
-                    </td>
-                    <td>
-                      {movement.is_reversed ? "ถูกกลับรายการแล้ว" : "ปกติ"}
-                    </td>
-                    <td>
-                      {firstMovementByDocument.get(movement.document_id) ===
-                        movement.movement_id &&
-                      movement.document_type !== "reversal" &&
-                      !movement.is_reversed ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            reversalMutation.reset();
-                            setSuccessMessage("");
-                            setSelectedDocumentId(movement.document_id);
-                          }}
-                          disabled={reversalMutation.isPending}
-                        >
-                          กลับรายการ
-                        </button>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
+            <ScrollableTable label="ตารางประวัติการเคลื่อนไหว">
+              <table>
+                <thead>
+                  <tr>
+                    <th>วันที่</th>
+                    <th>เลขที่เอกสาร</th>
+                    <th>ประเภท</th>
+                    <th>รหัสสินค้า</th>
+                    <th>ชื่อสินค้า</th>
+                    <th>คลังสินค้า</th>
+                    <th>จำนวนที่เปลี่ยนแปลง</th>
+                    <th>สถานะ</th>
+                    <th>การดำเนินการ</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+
+                <tbody>
+                  {movementsQuery.data.data.map((movement) => (
+                    <tr key={movement.movement_id}>
+                      <td>
+                        {formatDateTime(movement.created_at)}
+                      </td>
+                      <td>{movement.doc_no}</td>
+                      <td>{documentTypeLabel(movement.document_type)}</td>
+                      <td>{movement.product_sku}</td>
+                      <td>{movement.product_name}</td>
+                      <td>
+                        {movement.warehouse_code} - {movement.warehouse_name}
+                      </td>
+                      <td>
+                        {movement.quantity_change > 0 ? "+" : ""}
+                        {movement.quantity_change}
+                      </td>
+                      <td>
+                        {movement.is_reversed ? "ถูกกลับรายการแล้ว" : "ปกติ"}
+                      </td>
+                      <td>
+                        {firstMovementByDocument.get(movement.document_id) ===
+                          movement.movement_id &&
+                        movement.document_type !== "reversal" &&
+                        !movement.is_reversed ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              reversalMutation.reset();
+                              setSuccessMessage("");
+                              setSelectedDocumentId(movement.document_id);
+                            }}
+                            disabled={reversalMutation.isPending}
+                          >
+                            กลับรายการ
+                          </button>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollableTable>
 
             <Pagination
               page={movementsQuery.data.page}
