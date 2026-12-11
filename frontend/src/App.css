@@ -120,13 +120,13 @@
 .products-page__header > button {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
 .products-page__header > button:hover:not(:disabled) {
   background: var(--accent-hover);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* ===== Search ===== */
@@ -459,7 +459,7 @@
 .transaction-form__field label {
   font-size: 14px;
   font-weight: 500;
-  color: #374151;
+  color: var(--text);
 }
 
 .transaction-form__field input,
@@ -467,9 +467,10 @@
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--bg);
+  color: var(--text);
   font-size: 14px;
   box-sizing: border-box;
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -478,8 +479,8 @@
 .transaction-form__field input:focus,
 .transaction-form__field select:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
 }
 
 /* Product list */
@@ -492,12 +493,13 @@
 .transaction-form__line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 160px auto;
-  align-items: end;
+  /* ชิดบน: ข้อความ error ใต้ช่องหนึ่งจะไม่ดันช่องอื่นให้เหลื่อม */
+  align-items: start;
   gap: 16px;
   padding: 18px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #f9fafb;
+  background: var(--page-bg);
 }
 
 /* Buttons */
@@ -516,30 +518,47 @@
   cursor: not-allowed;
 }
 
-.transaction-form__add {
+/* ขึ้นต้นด้วย .transaction-form เพื่อให้ชนะ .products-page button (specificity สูงกว่า) */
+.transaction-form .transaction-form__add {
   align-self: flex-start;
-  border: 1px dashed #2563eb;
-  background: #eff6ff;
-  color: #2563eb;
+  border: 1px dashed var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 
-.transaction-form__remove {
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #dc2626;
+.transaction-form .transaction-form__remove {
+  /* เว้นเท่าความสูงของ label + gap ให้ปุ่มตรงแนวกับช่องกรอก */
+  margin-top: 30px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  background: transparent;
+  color: var(--danger);
 }
 
-.transaction-form__submit {
+.transaction-form .transaction-form__submit {
   width: 100%;
   min-height: 48px;
-  border: none;
-  background: #2563eb;
-  color: #ffffff;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 15px;
 }
 
-.transaction-form__submit:hover:not(:disabled) {
-  background: #1d4ed8;
+.transaction-form .transaction-form__submit:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+  color: var(--on-accent);
+}
+
+/* ช่องที่ไม่ผ่าน validation: กรอบสีแดง (คู่กับข้อความ error ใต้ช่อง) */
+.transaction-form__field [aria-invalid='true'],
+.product-form [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.transaction-form__field [aria-invalid='true']:focus,
+.product-form [aria-invalid='true']:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent);
 }
 
 .form-error,
@@ -550,13 +569,13 @@
 }
 
 .form-error {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
 }
 
 .form-success {
-  background: #f0fdf4;
-  color: #15803d;
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  color: var(--success);
 }
 
 /* Responsive */
@@ -570,8 +589,9 @@
     gap: 12px;
   }
 
-  .transaction-form__remove {
+  .transaction-form .transaction-form__remove {
     width: 100%;
+    margin-top: 0;
   }
 }
 

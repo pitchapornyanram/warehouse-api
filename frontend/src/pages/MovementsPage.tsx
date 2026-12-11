@@ -16,6 +16,7 @@ import { getErrorMessage } from "../api/errors";
 import { queryKeys } from "../lib/queryKeys";
 import { useQueryParams } from "../hooks/useQueryParams";
 import { documentTypeLabel } from "../lib/labels";
+import { formatDateTime } from "../lib/format";
 
 const PAGE_SIZE = 20;
 const OPTION_PAGE_SIZE = 100;
@@ -226,7 +227,7 @@ function MovementsPage() {
                 {movementsQuery.data.data.map((movement) => (
                   <tr key={movement.movement_id}>
                     <td>
-                      {new Date(movement.created_at).toLocaleString("th-TH")}
+                      {formatDateTime(movement.created_at)}
                     </td>
                     <td>{movement.doc_no}</td>
                     <td>{documentTypeLabel(movement.document_type)}</td>
