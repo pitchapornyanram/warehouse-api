@@ -16,5 +16,25 @@ services:
       timeout: 3s
       retries: 10
 
+  # Go API: รันพร้อมฐานข้อมูลด้วย docker compose up -d --build
+  # (ตอนพัฒนาด้วย go run ให้เปิดแค่ฐานข้อมูล: docker compose up -d db)
+  api:
+    build: .
+    container_name: warehouse_api
+    environment:
+      APP_PORT: "8080"
+      # ใน Docker แต่ละ container เรียกกันด้วยชื่อ service ไม่ใช่ localhost
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-warehouse}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me}
+      DB_NAME: ${DB_NAME:-warehouse_db}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

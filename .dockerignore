@@ -1,0 +1,11 @@
+# ไม่ส่งไฟล์เหล่านี้เข้าไปตอน build: กันความลับหลุดเข้า image และให้ build เร็วขึ้น
+.env
+.git
+.github
+.idea
+.vscode
+frontend
+node_modules
+docs
+bruno
+*.md

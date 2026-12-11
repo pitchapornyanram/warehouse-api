@@ -4,18 +4,24 @@
 
 ระบบยังสามารถตรวจสอบประวัติการเคลื่อนไหวของสินค้า แสดงยอดคงเหลือ และรายงานสินค้าที่มีจำนวนต่ำกว่าจุดสั่งซื้อ (Low Stock) โดยพัฒนาด้วย Go, Fiber v3 และ PostgreSQL
 
+Repository นี้มี Frontend (React + TypeScript) ที่เรียกใช้ API นี้อยู่ในโฟลเดอร์ `frontend/` ดูวิธีรันและรายละเอียดได้ที่ `frontend/README.md`
+
 ## 2. สิ่งที่ต้องติดตั้งก่อน (Prerequisites)
-ก่อนเริ่มใช้งานโปรเจกต์ ต้องติดตั้งเครื่องมือดังต่อไปนี้
-- 1. Go เวอร์ชัน : 1.27.4 วัตถุประสงค์ : ใช้พัฒนาและรัน Backend API
-- 2. Docker เวอร์ชัน : 29.10.1 วัตถุประสงค์ : ใช้จัดการ PostgreSQL Container
-- 3. Docker Compose เวอร์ชัน : 5.8.1 วัตถุประสงค์ : ใช้กำหนดและเริ่มต้นบริการผ่าน Compose
-- 4. PostgreSQL เวอร์ชัน : 16 วัตถุประสงค์ : ระบบจัดการฐานข้อมูล โดยทำงานผ่าน Docker
+| เครื่องมือ | เวอร์ชัน | ใช้ทำอะไร | ต้องมีเมื่อ |
+|---|---|---|---|
+| Docker | 29.10.1 | รัน PostgreSQL และ Backend API ใน Container | ทุกกรณี |
+| Docker Compose | 5.8.1 | กำหนดและเริ่มบริการทั้งหมดด้วยคำสั่งเดียว | ทุกกรณี |
+| Go | 1.27.4 | พัฒนาและรัน Backend API บนเครื่องด้วย `go run` และรัน Unit Test | เฉพาะการรันแบบที่ 2 (ข้อ 3.4) และการรัน Test |
+
+PostgreSQL 16 ทำงานผ่าน Docker จึงไม่ต้องติดตั้งแยก
 
 **Go Dependencies หลัก**
-- 1. Fiber เวอร์ชัน : v3.7.0 Web Framework สำหรับสร้าง API
-- 2. godotenv เวอร์ชัน : v1.5.1โหลดค่าการตั้งค่าจากไฟล์ .env
-- 3. GORM เวอร์ชัน : v1.31.2ORM สำหรับจัดการฐานข้อมูล
-- 4. GORM PostgreSQL Driverv เวอร์ชัน : 1.6.3เชื่อมต่อ GORM กับ PostgreSQL
+| Library | เวอร์ชัน | หน้าที่ |
+|---|---|---|
+| Fiber | v3.7.0 | Web Framework สำหรับสร้าง API |
+| godotenv | v1.5.1 | โหลดค่าการตั้งค่าจากไฟล์ .env |
+| GORM | v1.31.2 | ORM สำหรับจัดการฐานข้อมูล |
+| GORM PostgreSQL Driver | v1.6.3 | เชื่อมต่อ GORM กับ PostgreSQL |
 
 ## 3. วิธีติดตั้งและเริ่มใช้งาน (Run Instructions)
 ### 3.1 Clone โปรเจกต์
@@ -29,21 +35,30 @@ cd warehouse-api
 
 เปิดไฟล์ .env และกำหนดค่าการเชื่อมต่อฐานข้อมูลให้ตรงกับการตั้งค่า PostgreSQL ที่ต้องการใช้งาน
 
-### 3.3 เริ่มต้น PostgreSQL ด้วย Docker Compose
-    docker compose up -d
-ตรวจสอบสถานะ Container
+### 3.3 แบบที่ 1: รันทั้งระบบด้วย Docker (แนะนำสำหรับเครื่องที่ไม่เคยรันมาก่อน)
+ไม่ต้องติดตั้ง Go ใช้แค่ Docker และ Docker Compose คำสั่งนี้จะเปิด PostgreSQL และ build + รัน Backend API ใน container ให้
+
+    docker compose up -d --build
+
+ตรวจสอบสถานะ Container (ต้องเห็น warehouse_db เป็น healthy และ warehouse_api เป็น running)
+
     docker compose ps
-รอจนกว่า PostgreSQL จะแสดงสถานะ Healthy
 
-### 3.4 ติดตั้ง Go Dependencies
+เมื่อ API เริ่มทำงาน ระบบจะสร้างตาราง (AutoMigrate) และ Seed ข้อมูลให้อัตโนมัติ และเปิดใช้งานที่ http://localhost:8080
+ดู log ของ API ได้ด้วย
+
+    docker compose logs -f api
+
+### 3.4 แบบที่ 2: รัน API ด้วย go run (สำหรับพัฒนา)
+เปิดเฉพาะ PostgreSQL ด้วย Docker แล้วรัน API บนเครื่องด้วย Go
+
+    docker compose up -d db
     go mod download
-
-### 3.5 เริ่มต้น Backend API
     go run ./cmd/api
 
-เมื่อเริ่มต้นสำเร็จ API จะทำงานที่พอร์ต 8080 ตามค่า APP_PORT ในไฟล์ .env
+**หมายเหตุ:** อย่าใช้แบบที่ 1 และแบบที่ 2 พร้อมกัน เพราะ API ทั้งสองแบบใช้พอร์ต 8080 ถ้าเคยรันแบบที่ 1 ไว้ ให้หยุด container ของ API ก่อนด้วย `docker compose stop api`
 
-### 3.6 ทดลองเรียก API
+### 3.5 ทดลองเรียก API
 สามารถทดสอบ Health Check ด้วย REST Client ใน VS Code โดยส่ง Request ดังนี้
 
 GET http://localhost:8080/health
@@ -78,28 +93,26 @@ GET http://localhost:8080/health
 API ที่ต้องผ่านการยืนยันตัวตนใช้ Header X-User-ID โดยระบุ ID ของผู้ใช้ที่มีอยู่ในฐานข้อมูล
 
 ## 5. Environment Variables
-โปรเจกต์ใช้ Environment Variables สำหรับกำหนดค่าการทำงานของ Backend API และการเชื่อมต่อ PostgreSQL โดยสามารถตั้งค่าผ่านไฟล์ .env และใช้ไฟล์ .env.example เป็นตัวอย่างในการกำหนดค่า
+โปรเจกต์ใช้ Environment Variables สำหรับกำหนดค่าการทำงานของ Backend API และการเชื่อมต่อ PostgreSQL โดยตั้งค่าผ่านไฟล์ .env และใช้ไฟล์ .env.example เป็นตัวอย่าง
 
-- `APP_PORT`: พอร์ตที่ Backend API ใช้รับ Request
-    ค่าเริ่มต้นใน .env.example : `8080`
-- `DB_HOST`: Host หรือที่อยู่ของ PostgreSQL
-    ค่าเริ่มต้นใน .env.example : `localhost`
-- `DB_PORT`: พอร์ตสำหรับเชื่อมต่อ PostgreSQL
-    ค่าเริ่มต้นใน .env.example : `5432`
-- `DB_USER`: ชื่อผู้ใช้สำหรับเชื่อมต่อฐานข้อมูล
-    ค่าเริ่มต้นใน .env.example : `warehouse`
-- `DB_PASSWORD`: รหัสผ่านสำหรับเชื่อมต่อฐานข้อมูล
-    ค่าเริ่มต้นใน .env.example : `your_password`
-- `DB_NAME`: ชื่อฐานข้อมูล PostgreSQL
-    ค่าเริ่มต้นใน .env.example : `warehouse_db`
-- `DB_SSLMODE`: รูปแบบการเชื่อมต่อ SSL ของ PostgreSQL
-    ค่าเริ่มต้นใน .env.example : `disable`
+| ชื่อ | ความหมาย | ค่า default (ใน .env.example) |
+|---|---|---|
+| `APP_PORT` | พอร์ตที่ Backend API ใช้รับ Request | `8080` |
+| `DB_HOST` | Host หรือที่อยู่ของ PostgreSQL | `localhost` |
+| `DB_PORT` | พอร์ตสำหรับเชื่อมต่อ PostgreSQL | `5432` |
+| `DB_USER` | ชื่อผู้ใช้สำหรับเชื่อมต่อฐานข้อมูล | `warehouse` |
+| `DB_PASSWORD` | รหัสผ่านสำหรับเชื่อมต่อฐานข้อมูล | `your_password` (ค่าตัวอย่าง) |
+| `DB_NAME` | ชื่อฐานข้อมูล PostgreSQL | `warehouse_db` |
+| `DB_SSLMODE` | รูปแบบการเชื่อมต่อ SSL ของ PostgreSQL | `disable` |
+
+เมื่อรันทั้งระบบด้วย Docker (ข้อ 3.3) API ใน Container จะใช้ `DB_HOST=db` และ `DB_PORT=5432` ตามที่กำหนดใน `docker-compose.yml` เพราะ Container เรียกกันด้วยชื่อ Service ส่วนค่าอื่นอ่านจากไฟล์ .env เหมือนเดิม
 
 **หมายเหตุ:** ค่า your_password เป็นเพียงค่าตัวอย่าง ผู้ใช้งานต้องกำหนดรหัสผ่านให้ตรงกับการตั้งค่าฐานข้อมูลของตนเอง โดยไม่ควรนำรหัสผ่านจริงหรือข้อมูลลับไปเก็บไว้ใน Repository
 
 ไฟล์ .env ถูกกำหนดให้อยู่ใน .gitignore ส่วนไฟล์ .env.example ใช้สำหรับเผยแพร่ชื่อตัวแปรและค่าตัวอย่างโดยไม่มีข้อมูลลับจริง
 
 ## 6. โครงสร้างโปรเจกต์ (Project Structure)
+```
 warehouse-api/
 ├── bruno/
 │   └── warehouse-api/       # Collection สำหรับทดสอบ API ด้วย Bruno
@@ -109,9 +122,10 @@ warehouse-api/
 ├── docs/
 │   ├── api-spec.md          # เอกสารรายละเอียด API
 │   ├── database.md          # คำอธิบายการออกแบบฐานข้อมูล
-│   ├── ER-Diagram.md        # แผนภาพความสัมพันธ์ของฐานข้อมูล
+│   ├── ER-Diagram.md        # แผนภาพความสัมพันธ์ของฐานข้อมูล (Mermaid)
 │   ├── requests.http        # HTTP Requests สำหรับทดสอบ API
-│   └── schema.sql           # คำสั่ง SQL สำหรับสร้างโครงสร้างฐานข้อมูล
+│   └── schema.sql           # Schema จริงที่ AutoMigrate สร้าง (export ด้วย pg_dump)
+├── frontend/                # Frontend (React + TypeScript) ดูรายละเอียดที่ frontend/README.md
 ├── internal/
 │   ├── apperror/            # จัดการข้อผิดพลาดกลางของระบบ
 │   ├── config/              # โหลดและจัดการค่าการตั้งค่าจาก Environment Variables
@@ -121,12 +135,15 @@ warehouse-api/
 │   ├── pagination/          # จัดการการแบ่งหน้าข้อมูล
 │   ├── repository/          # ติดต่อและจัดการข้อมูลใน PostgreSQL ด้วย GORM
 │   └── service/             # จัดการ Business Logic ของระบบ
+├── .dockerignore            # ไฟล์ที่ไม่ส่งเข้าไปตอน build Docker image (เช่น .env)
 ├── .env.example             # ตัวอย่าง Environment Variables
 ├── .gitignore               # กำหนดไฟล์และโฟลเดอร์ที่ไม่ต้องการติดตามด้วย Git
-├── docker-compose.yml       # กำหนดบริการ PostgreSQL ด้วย Docker Compose
+├── Dockerfile               # Build Backend API เป็น Docker image (multi-stage)
+├── docker-compose.yml       # กำหนดบริการ PostgreSQL (db) และ Backend API (api)
 ├── go.mod                   # กำหนด Go Module และ Dependencies
 ├── go.sum                   # เก็บข้อมูลตรวจสอบ Dependencies
 └── README.md                # เอกสารแนะนำโปรเจกต์และวิธีใช้งาน
+```
 
 หน้าที่ของแต่ละ Layer
 - Handler: รับ Request จากผู้ใช้งาน ตรวจสอบข้อมูลเบื้องต้น และเรียกใช้งาน Service
@@ -135,11 +152,14 @@ warehouse-api/
 - Domain: กำหนดโครงสร้างข้อมูลและ Interface ที่ใช้เชื่อมต่อระหว่าง Layer
 
 ## 7. ผู้ใช้สำหรับทดสอบ (Test Users)
-ระบบมีข้อมูลผู้ใช้สำหรับทดสอบจาก Seed Data จำนวน 4 บัญชี โดยใช้ X-User-ID Header เพื่อระบุตัวตนในการเรียกใช้งาน API
-- `X-User-ID` :1 `ชื่อผู้ใช้`:Admin 1 `Role`:admin
-- `X-User-ID` :2 `ชื่อผู้ใช้`:Admin 2 `Role`:admin
-- `X-User-ID` :3 `ชื่อผู้ใช้`:Staff 1 `Role`:staff
-- `X-User-ID` :4 `ชื่อผู้ใช้`:Staff 2 `Role`:staff
+ระบบมีข้อมูลผู้ใช้สำหรับทดสอบจาก Seed Data จำนวน 4 บัญชี ใช้ค่า `X-User-ID` ใน Header เพื่อระบุตัวตนในการเรียกใช้งาน API
+
+| X-User-ID | ชื่อ | Role |
+|---|---|---|
+| 1 | Admin 1 | admin |
+| 2 | Admin 2 | admin |
+| 3 | Staff 1 | staff |
+| 4 | Staff 2 | staff |
 
 ## 8. Assumption (สิ่งที่โจทย์ไม่ได้บอกและคุณตัดสินใจเอง พร้อมเหตุผล)
 ### 8.1 จำนวนและประเภทของผู้ใช้งาน (User Roles)
@@ -194,7 +214,11 @@ warehouse-api/
 
 **เหตุผล:** เนื่องจากสินค้าและคลังสินค้าอาจมีรายการเคลื่อนไหวหรือประวัติธุรกรรมที่เกี่ยวข้องอยู่แล้ว หากลบข้อมูลจริงอาจทำให้ข้อมูลอ้างอิงในรายการย้อนหลังสูญหายหรือไม่สามารถตรวจสอบได้ จึงเลือกใช้การปิดใช้งานแทน เพื่อรักษาประวัติธุรกรรมเดิมไว้ และป้องกันไม่ให้สินค้าและคลังสินค้าที่ปิดใช้งานแล้วถูกนำไปใช้สร้างรายการใหม่
 
-## 9 สิ่งที่ยังไม่เสร็จหรือข้อจำกัดที่รู้อยู่
+## 9. สิ่งที่ยังไม่เสร็จหรือข้อจำกัดที่รู้อยู่
+- **จุดสั่งซื้อ:** คิดจากยอดรวมทุกคลัง (ตามข้อ 8.5) จึงไม่เตือนกรณีคลังใดคลังหนึ่งเหลือน้อยแต่ยอดรวมยังพอ และยังกำหนดจุดสั่งซื้อแยกตามคลังไม่ได้
+- **ไม่มีการลบสินค้าและคลังสินค้า:** ใช้การปิดใช้งาน (`is_active`) แทน (ตามข้อ 8.7)
+- **ไม่มี API สำหรับจัดการผู้ใช้:** ผู้ใช้มาจาก Seed Data เท่านั้น และไม่มีระบบ login จริง ตามที่โจทย์กำหนดให้ระบุผู้ใช้ผ่าน `X-User-ID`
+- **ชื่อ Sequence ใน SQL:** การสร้างและอ่านค่า Sequence ของเลขเอกสารต้องประกอบชื่อ Sequence เข้าไปในคำสั่ง SQL เพราะชื่อ object ของฐานข้อมูลใช้ parameter placeholder ไม่ได้ ชื่อเหล่านี้มาจากรายการคงที่ในโค้ด ไม่ได้รับค่าจากผู้ใช้ จึงไม่เสี่ยงต่อ SQL Injection
 
 ## 10. การใช้ AI
 ### 10.1 เครื่องมือที่ใช้
