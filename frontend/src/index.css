@@ -20,6 +20,12 @@
   --danger: #dc2626;
   --success: #15803d;
   --shadow: 0 2px 8px rgba(30, 20, 45, 0.06);
+  /* สีตัวอักษรบนพื้นสี accent (ปุ่มหลัก) */
+  --on-accent: #ffffff;
+
+  /* ชื่อที่ CSS บางส่วนใช้อยู่ ผูกกับตัวแปรหลัก เพื่อให้เปลี่ยนตาม dark mode ด้วย */
+  --surface: var(--bg);
+  --muted: var(--text-muted);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -131,7 +137,7 @@ p {
 .confirm-dialog__actions button:last-child {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -151,5 +157,7 @@ p {
     --danger: #f87171;
     --success: #4ade80;
     --shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    /* accent ใน dark mode เป็นม่วงอ่อน ตัวอักษรขาวจะอ่านยาก จึงใช้สีเข้ม */
+    --on-accent: #1a1022;
   }
 }

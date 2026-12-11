@@ -11,7 +11,7 @@ const NAV_ITEMS = [
 ]
 
 function Layout() {
-  const { currentUser } = useUser()
+  const { currentUser, usersLoading } = useUser()
 
   return (
     <>
@@ -32,6 +32,9 @@ function Layout() {
       <main className="app-main">
         {currentUser ? (
           <Outlet />
+        ) : usersLoading ? (
+          // ระหว่างโหลดรายชื่อผู้ใช้ (เช่นหลัง refresh) ยังไม่รู้ว่าผู้ใช้ที่จำไว้ใช้ได้ไหม
+          <p role="status">กำลังโหลดข้อมูลผู้ใช้...</p>
         ) : (
           <p role="status">กรุณาเลือกผู้ใช้งานจากเมนูด้านบนเพื่อเริ่มใช้งาน</p>
         )}
