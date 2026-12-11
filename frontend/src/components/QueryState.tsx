@@ -1,11 +1,12 @@
-
 import type { ReactNode } from 'react'
+import { getErrorMessage } from '../api/errors'
 
 interface QueryStateProps {
   isLoading: boolean
-  error?: string | null
+  error?: unknown // ส่ง query.error ตรงๆ ได้เลย
   isEmpty?: boolean
   emptyMessage?: string
+  onRetry?: () => void
   children: ReactNode
 }
 
@@ -14,6 +15,7 @@ function QueryState({
   error,
   isEmpty = false,
   emptyMessage = 'ไม่พบข้อมูล',
+  onRetry,
   children,
 }: QueryStateProps) {
   if (isLoading) {
@@ -21,7 +23,16 @@ function QueryState({
   }
 
   if (error) {
-    return <p role="alert">{error}</p>
+    return (
+      <div role="alert">
+        <p>{getErrorMessage(error)}</p>
+        {onRetry && (
+          <button type="button" onClick={onRetry}>
+            ลองใหม่
+          </button>
+        )}
+      </div>
+    )
   }
 
   if (isEmpty) {

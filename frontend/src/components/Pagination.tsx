@@ -11,9 +11,25 @@ function Pagination({
   total,
   onPageChange,
 }: PaginationProps) {
-  const totalPages = Math.ceil(total / pageSize)
+  if (pageSize <= 0) {
+    return null
+  }
 
-  if (pageSize <= 0 || totalPages <= 1) {
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+
+  // URL ระบุหน้าเกินจำนวนหน้าที่มี (แก้ URL เอง หรือข้อมูลลดลง)
+  if (page > totalPages) {
+    return (
+      <nav aria-label="การแบ่งหน้า">
+        <p role="status">ไม่มีข้อมูลในหน้านี้</p>
+        <button type="button" onClick={() => onPageChange(totalPages)}>
+          ไปหน้าสุดท้าย
+        </button>
+      </nav>
+    )
+  }
+
+  if (totalPages <= 1) {
     return null
   }
 
