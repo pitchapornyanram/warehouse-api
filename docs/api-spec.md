@@ -905,7 +905,7 @@ GET /api/v1/products/?page=1&page_size=20
 ### 4.3.18	GET low-stock
 **Method:** GET
 **Path:** `/api/v1/low-stock/`
-**Description:** แสดงรายการสินค้าที่มีจำนวนคงเหลือรวมทุกคลังสินค้าไม่เกินจุดสั่งซื้อ (Reorder Point) เพื่อใช้ตรวจสอบสินค้าที่ควรพิจารณาสั่งซื้อเพิ่ม
+**Description:** แสดงรายการสินค้าที่มีจำนวนคงเหลือรวมทุกคลังสินค้าน้อยกว่าจุดสั่งซื้อ (Reorder Point) (`total_quantity < reorder_point`) เพื่อใช้ตรวจสอบสินค้าที่ควรพิจารณาสั่งซื้อเพิ่ม
 **Role:** admin, staff
 **Headers:**
 - `X-User-ID`: integer, required, ต้องเป็น ID ของผู้ใช้ที่มีอยู่ในระบบ

@@ -23,7 +23,7 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 | `npm run test:watch` | โหมด watch รันใหม่อัตโนมัติทุกครั้งที่บันทึกไฟล์ (ใช้ตอนเขียนโค้ด) |
 | `npx vitest run src/api/errors.test.ts` | รันเฉพาะไฟล์เดียว |
 
-ผลที่ควรได้: `Test Files 8 passed`, `Tests 41 passed`
+ผลที่ควรได้: `Test Files 10 passed`, `Tests 49 passed`
 
 เครื่องมือ: Vitest + React Testing Library บน jsdom
 (ตั้งค่าใน `vitest.config.ts` และ `src/test/setup.ts`)
@@ -35,11 +35,13 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 | `src/hooks/useQueryParams.test.ts` | logic | อ่านเลขหน้า/id จาก URL รับเฉพาะจำนวนเต็มบวก |
 | `src/schemas/productSchema.test.ts` | logic | กฎ validate ฟอร์มสินค้าด้วย zod และข้อความภาษาไทย |
 | `src/lib/formErrors.test.ts` | logic | แปลง error ของ zod เป็น error รายช่อง |
-| `src/lib/stock.test.ts` | logic | หายอดของสินค้าในคลัง (ไม่มีแถว = 0) และรวมจำนวนบรรทัดที่เป็นสินค้าเดียวกัน |
+| `src/lib/stock.test.ts` | logic | หายอดของสินค้าในคลัง (ไม่มีแถว = 0), รวมจำนวนบรรทัดที่เป็นสินค้าเดียวกัน, lookup สินค้าต่ำกว่าจุดสั่งซื้อ และคำนวณจำนวนที่ขาด |
 | `src/api/errors.test.ts` | logic | แปล error code จาก backend เป็นข้อความที่ผู้ใช้อ่านเข้าใจ ไม่แสดง code ดิบ |
 | `src/components/QueryState.test.tsx` | component | 4 สถานะ: โหลด, error (พร้อมปุ่มลองใหม่), ว่าง, มีข้อมูล |
 | `src/components/ProductForm.test.tsx` | component | validate ก่อนส่ง, SKU ซ้ำแสดงที่ช่อง SKU, ปุ่มถูกปิดระหว่างส่ง |
 | `src/components/AvailableStock.test.tsx` | component | แสดงยอดคงเหลือขณะกรอกเบิก/โอน, เตือนเมื่อกรอกเกินยอด, สถานะโหลดและ error |
+| `src/pages/BalancesPage.test.tsx` | component | ไฮไลต์แถวตามยอดรวมทุกคลังจาก low-stock และแจ้งเตือนเมื่อตรวจสอบไม่สำเร็จ |
+| `src/pages/LowStockPage.test.tsx` | component | รายงานแยกยอดตามคลัง ยอดรวม จุดสั่งซื้อ จำนวนที่ขาด, สินค้าที่ยังไม่เข้าคลังใด และสถานะว่าง |
 
 ## 5. Environment variables
 
@@ -87,7 +89,11 @@ TODO: เลือกวิธีจัดการ CSS เพราะอะไ
 
 ## 10. สิ่งที่ยังไม่เสร็จหรือข้อจำกัดที่รู้อยู่
 
-TODO: ถ้าไม่มีให้เขียนว่าไม่มี
+- จุดสั่งซื้อเทียบกับยอดรวมทุกคลัง (ดูเหตุผลใน `docs/screens.md` หัวข้อ "เกณฑ์สินค้าต่ำกว่าจุดสั่งซื้อ") ระบบจึงไม่เตือนกรณีคลังใดคลังหนึ่งเหลือน้อยแต่ยอดรวมยังพอ และจำนวนที่ขาดในรายงานคิดจากยอดรวม ไม่ได้บอกว่าควรเติมคลังไหนเท่าไหร่
+- จุดสั่งซื้อเป็นค่าเดียวของสินค้า ยังกำหนดแยกตามคลังไม่ได้
+- รายงานสินค้าต่ำกว่าจุดสั่งซื้อเรียก `GET /stock-balances/` 1 ครั้งต่อสินค้าเพื่อแสดงยอดแยกคลัง ถ้าสินค้าในรายงานมีจำนวนมากควรให้ `GET /low-stock/` ส่งยอดแยกคลังมาด้วยในครั้งเดียว
+
+TODO: เพิ่มข้อจำกัดอื่น (ถ้ามี) แล้วลบบรรทัดนี้
 
 ## 11. การใช้ AI
 

@@ -699,3 +699,30 @@
   color: var(--danger);
   font-weight: 600;
 }
+
+/* คำอธิบายสั้นใต้หัวข้อหน้า */
+.page-note {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* แถวสินค้าที่ยอดรวมทุกคลังต่ำกว่าจุดสั่งซื้อ (หน้ายอดคงเหลือ) */
+.products-page tbody tr.balance-row--low {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.products-page tbody tr.balance-row--low td:first-child {
+  box-shadow: inset 4px 0 0 var(--danger);
+}
+
+.stock-status--low,
+.low-stock-shortage {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* รายงาน: เส้นคั่นระหว่างสินค้าแต่ละตัว (1 สินค้า = 1 tbody) */
+.low-stock-page tbody + tbody tr:first-child td {
+  border-top: 2px solid var(--border);
+}

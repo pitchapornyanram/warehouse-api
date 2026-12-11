@@ -53,13 +53,21 @@ function ProductsPage() {
     enabled: currentUser !== null,
   })
 
+  // ข้อมูลสินค้า (ชื่อ หน่วย จุดสั่งซื้อ) แสดงอยู่ในหน้ายอดคงเหลือและรายงานด้วย
+  // หลังเพิ่ม/แก้สินค้าจึงต้องโหลด 3 ส่วนนี้ใหม่ ไม่ใช่แค่รายการสินค้า
+  async function invalidateProductRelated() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.products.root }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.stockBalances.root }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.lowStock.root }),
+    ])
+  }
+
   const createMutation = useMutation({
     mutationFn: (values: ProductSubmitValues) => createProduct(values),
     onSuccess: async () => {
       closeForm()
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.products.root,
-      })
+      await invalidateProductRelated()
     },
   })
 
@@ -73,9 +81,7 @@ function ProductsPage() {
     }) => updateProduct(id, values),
     onSuccess: async () => {
       closeForm()
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.products.root,
-      })
+      await invalidateProductRelated()
     },
   })
 
