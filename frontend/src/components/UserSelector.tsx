@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { ChangeEvent } from 'react'
 import { useUser } from '../contexts/useUser'
+import { roleLabel } from '../lib/labels'
 
 function UserSelector() {
   const { users, currentUser, usersLoading, error, selectUser } = useUser()
@@ -23,7 +24,7 @@ function UserSelector() {
         <option value="">-- เลือกผู้ใช้งาน --</option>
         {users.map((user) => (
           <option key={user.id} value={user.id}>
-            {user.name} ({user.role})
+            {user.name} ({roleLabel(user.role)})
           </option>
         ))}
       </select>

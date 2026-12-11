@@ -50,7 +50,7 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 | `npm run test:watch` | โหมด watch รันใหม่อัตโนมัติทุกครั้งที่บันทึกไฟล์ (ใช้ตอนเขียนโค้ด) |
 | `npx vitest run src/api/errors.test.ts` | รันเฉพาะไฟล์เดียว |
 
-ผลที่ควรได้: `Test Files 16 passed`, `Tests 79 passed`
+ผลที่ควรได้: `Test Files 17 passed`, `Tests 84 passed`
 
 เครื่องมือ: Vitest + React Testing Library บน jsdom
 (ตั้งค่าใน `vitest.config.ts` และ `src/test/setup.ts`)
@@ -65,7 +65,7 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 | `src/schemas/transactionSchema.test.ts` | logic | กฎ validate ฟอร์มทำรายการทั้ง 4 ประเภทด้วย zod: แปลงเป็น request ตาม API spec, คลังต้นทาง/ปลายทางซ้ำ, สินค้าซ้ำ, ขอบเขตจำนวน |
 | `src/lib/selectedUserStorage.test.ts` | logic | จำ id ผู้ใช้ที่เลือกไว้ใน localStorage, ลบเมื่อไม่เลือก, ค่าเสียถือว่าไม่ได้เลือก |
 | `src/lib/format.test.ts` | logic | แสดงวันเวลาเป็นปี ค.ศ. ให้ตรงกับช่องกรองวันที่ และค่าเสียไม่แสดง Invalid Date |
-| `src/lib/labels.test.ts` | logic | แปลงประเภทเอกสารจาก backend เป็นภาษาไทย และไม่แสดงค่าดิบเมื่อเจอประเภทที่ไม่รู้จัก |
+| `src/lib/labels.test.ts` | logic | แปลงประเภทเอกสารและ role จาก backend เป็นภาษาไทย และไม่แสดงค่าดิบเมื่อเจอค่าที่ไม่รู้จัก |
 | `src/lib/stock.test.ts` | logic | หายอดของสินค้าในคลัง (ไม่มีแถว = 0), lookup สินค้าต่ำกว่าจุดสั่งซื้อ และคำนวณจำนวนที่ขาด |
 | `src/api/errors.test.ts` | logic | แปล error code จาก backend เป็นข้อความที่ผู้ใช้อ่านเข้าใจ ไม่แสดง code ดิบ |
 | `src/contexts/UserContext.test.tsx` | component | refresh แล้วเลือกผู้ใช้ที่จำไว้ให้อัตโนมัติ, ผู้ใช้ที่จำไว้ไม่มีแล้วต้องเลือกใหม่, เลือกผู้ใช้แล้วจำไว้ |
@@ -73,6 +73,7 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 | `src/components/ProductForm.test.tsx` | component | validate ก่อนส่ง, SKU ซ้ำแสดงที่ช่อง SKU, ปุ่มถูกปิดระหว่างส่ง |
 | `src/components/AvailableStock.test.tsx` | component | แสดงยอดคงเหลือขณะกรอกเบิก/โอน, เตือนเมื่อกรอกเกินยอด, สถานะโหลดและ error |
 | `src/pages/BalancesPage.test.tsx` | component | ไฮไลต์แถวตามยอดรวมทุกคลังจาก low-stock และแจ้งเตือนเมื่อตรวจสอบไม่สำเร็จ |
+| `src/pages/ProductsPage.test.tsx` | component | กดแก้ไขสินค้าตัวอื่นขณะฟอร์มเปิดอยู่แล้วได้ค่าของตัวใหม่, เปิดฟอร์มแล้ว focus ช่องแรก, staff ไม่เห็นปุ่มเพิ่ม/แก้ไข |
 | `src/pages/NewTransactionPage.test.tsx` | component | error แสดงที่ช่องและไม่เรียก API เมื่อข้อมูลไม่ครบหรือสินค้าซ้ำ, ข้อมูลถูกต้องส่ง request ตาม API spec |
 | `src/pages/LowStockPage.test.tsx` | component | รายงานแยกยอดตามคลัง ยอดรวม จุดสั่งซื้อ จำนวนที่ขาด, สินค้าที่ยังไม่เข้าคลังใด และสถานะว่าง |
 
@@ -92,7 +93,7 @@ test ไม่เรียก API จริง จึงไม่ต้องเ
 ```
 src/
   api/         ชั้นเรียก API ทั้งหมด: client กลาง (ใส่ X-User-ID, แปลง error), ฟังก์ชันแต่ละ endpoint, type ของ request/response และการแปล error code เป็นข้อความ
-  components/  component ที่ใช้ซ้ำหลายหน้า เช่น Layout, ตัวเลือกผู้ใช้, ฟอร์มสินค้า, หน้าต่างยืนยัน, pagination, 4 สถานะของการโหลดข้อมูล, ยอดคงเหลือในฟอร์มทำรายการ
+  components/  component ที่ใช้ซ้ำหลายหน้า เช่น Layout, ตัวเลือกผู้ใช้, ฟอร์มสินค้า, หน้าต่างยืนยัน, pagination, 4 สถานะของการโหลดข้อมูล, ยอดคงเหลือในฟอร์มทำรายการ, ตารางที่เลื่อนแนวนอนได้บนจอเล็ก
   contexts/    ข้อมูลผู้ใช้ที่เลือกอยู่ (React Context) แยกเป็น context object, Provider และ hook useUser
   hooks/       custom hook เช่น useQueryParams สำหรับอ่าน/เขียนตัวกรองและเลขหน้าใน URL
   lib/         ฟังก์ชันช่วยที่ไม่ผูกกับ component: query key, QueryClient, สิทธิ์ตาม role, แปลง error ของ zod, คำนวณยอด, ข้อความภาษาไทยของค่าจาก backend

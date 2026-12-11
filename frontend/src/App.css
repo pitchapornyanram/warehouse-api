@@ -277,18 +277,47 @@
 }
 
 @media (max-width: 600px) {
+  /* มือถือ: ชื่อระบบกับตัวเลือกผู้ใช้อยู่แถวเดียวกัน เมนูอยู่แถวที่สองแบบเลื่อนแนวนอน */
   .app-header {
-    gap: 12px;
-    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 10px 16px 0;
+  }
+
+  .app-header h1 {
+    font-size: 1.05rem;
   }
 
   .app-nav {
-    width: 100%;
-    gap: 8px 14px;
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    gap: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
+  /* ตัวเลือกผู้ใช้อยู่ท้ายสุดใน HTML จึงต้องระบุตำแหน่งให้ขึ้นไปแถวแรกข้างชื่อระบบ */
   .user-selector {
-    width: 100%;
+    grid-row: 1;
+    grid-column: 2;
+    flex-wrap: nowrap;
+  }
+
+  /* ซ่อน label แค่ทางสายตา screen reader ยังอ่าน "ผู้ใช้งาน" ได้ */
+  .user-selector label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .user-selector select {
+    min-width: 0;
+    max-width: 190px;
+    padding: 6px 10px;
   }
 
   .user-selector select {
@@ -310,12 +339,6 @@
 
   .product-form-panel {
     padding: 18px;
-  }
-
-  .products-page table {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
   }
 
   .products-page th,
@@ -752,4 +775,99 @@
   margin: 0;
   font-size: 13px;
   color: var(--danger);
+}
+
+
+/* ===== ตารางที่เลื่อนแนวนอนได้ (ScrollableTable) ===== */
+
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+}
+
+.table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ไม่ตัดคำในตาราง (เช่น "เลขที่เอกสาร", "WH-B - คลังสาขา3") ถ้ากว้างเกินจอให้เลื่อนแทน */
+.table-scroll th,
+.table-scroll td {
+  white-space: nowrap;
+}
+
+/* ข้อความบอกว่าเลื่อนได้ แสดงเฉพาะจอเล็ก
+   (media query ต้องอยู่หลัง rule ปกติ ไม่งั้น display: none จะทับ) */
+.table-scroll-hint {
+  display: none;
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .table-scroll-hint {
+    display: block;
+  }
+}
+
+/* ===== ตัวกรองหน้าประวัติ: การ์ด 4 ช่องในแถวเดียว แบบเดียวกับหน้ายอดคงเหลือ ===== */
+
+.movements-page .products-page__search {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  max-width: none;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.movements-page .products-page__search > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.movements-page .products-page__search label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.movements-page .products-page__search input,
+.movements-page .products-page__search select {
+  height: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 900px) {
+  .movements-page .products-page__search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .movements-page .products-page__search {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+}
+
+/* ปุ่มบันทึกของฟอร์มสินค้าเป็นปุ่มหลัก (ชนะ .products-page button เพราะ specificity สูงกว่า) */
+.products-page .product-form button[type='submit'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.products-page .product-form button[type='submit']:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+  color: var(--on-accent);
 }

@@ -7,6 +7,7 @@ import { getErrorMessage } from '../api/errors'
 import type { LowStockItem, Paged, StockBalance } from '../api/types'
 import { useUser } from '../contexts/useUser'
 import QueryState from '../components/QueryState'
+import ScrollableTable from '../components/ScrollableTable'
 import { queryKeys } from '../lib/queryKeys'
 import { getShortage } from '../lib/stock'
 
@@ -70,28 +71,30 @@ function LowStockPage() {
         emptyMessage="ไม่มีสินค้าที่ต่ำกว่าจุดสั่งซื้อ"
         onRetry={() => lowStockQuery.refetch()}
       >
-        <table>
-          <thead>
-            <tr>
-              <th>รหัสสินค้า</th>
-              <th>ชื่อสินค้า</th>
-              <th>หน่วย</th>
-              <th>คลัง</th>
-              <th>ยอดในคลัง</th>
-              <th>ยอดรวมทุกคลัง</th>
-              <th>จุดสั่งซื้อ</th>
-              <th>จำนวนที่ขาด</th>
-            </tr>
-          </thead>
+        <ScrollableTable label="ตารางสินค้าต่ำกว่าจุดสั่งซื้อ">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัสสินค้า</th>
+                <th>ชื่อสินค้า</th>
+                <th>หน่วย</th>
+                <th>คลัง</th>
+                <th>ยอดในคลัง</th>
+                <th>ยอดรวมทุกคลัง</th>
+                <th>จุดสั่งซื้อ</th>
+                <th>จำนวนที่ขาด</th>
+              </tr>
+            </thead>
 
-          {items.map((item, index) => (
-            <LowStockProductRows
-              key={item.product_id}
-              item={item}
-              breakdown={breakdownQueries[index]}
-            />
-          ))}
-        </table>
+            {items.map((item, index) => (
+              <LowStockProductRows
+                key={item.product_id}
+                item={item}
+                breakdown={breakdownQueries[index]}
+              />
+            ))}
+          </table>
+        </ScrollableTable>
       </QueryState>
     </section>
   )

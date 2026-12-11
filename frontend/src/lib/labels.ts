@@ -1,4 +1,4 @@
-import type { DocumentType } from '../api/types'
+import type { DocumentType, Role } from '../api/types'
 
 // แปลงค่าจาก backend เป็นข้อความที่ผู้ใช้อ่านเข้าใจ ไว้ที่จุดเดียว (เหมือน errors.ts)
 
@@ -8,6 +8,18 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   transfer: 'โอนระหว่างคลัง',
   adjust: 'ปรับยอด',
   reversal: 'กลับรายการ',
+}
+
+// ประเภทที่ผู้ใช้เลือกทำได้ในหน้าทำรายการ (reversal ทำจากหน้าประวัติเท่านั้น)
+export const TRANSACTION_TYPES = ['receive', 'issue', 'transfer', 'adjust'] as const
+
+export const ROLE_LABELS: Record<Role, string> = {
+  admin: 'ผู้ดูแลระบบ',
+  staff: 'พนักงานคลัง',
+}
+
+export function roleLabel(role: string): string {
+  return Object.hasOwn(ROLE_LABELS, role) ? ROLE_LABELS[role as Role] : 'ไม่ทราบบทบาท'
 }
 
 function isDocumentType(value: string): value is DocumentType {

@@ -14,7 +14,11 @@ import { useUser } from "../contexts/useUser";
 import QueryState from "../components/QueryState";
 import AvailableStock from "../components/AvailableStock";
 import { queryKeys } from "../lib/queryKeys";
-import { ADJUST_NO_CHANGE_MESSAGE } from "../lib/labels";
+import {
+  ADJUST_NO_CHANGE_MESSAGE,
+  DOCUMENT_TYPE_LABELS,
+  TRANSACTION_TYPES,
+} from "../lib/labels";
 import {
   parseTransactionForm,
   type TransactionType,
@@ -253,10 +257,12 @@ function NewTransactionPage() {
                 setFieldErrors({});
               }}
             >
-              <option value="receive">รับสินค้า (Receive)</option>
-              <option value="issue">เบิกสินค้า (Issue)</option>
-              <option value="transfer">โอนสินค้า (Transfer)</option>
-              <option value="adjust">ปรับยอดสินค้า (Adjust)</option>
+              {/* ใช้ชื่อชุดเดียวกับหน้าประวัติ (labels.ts) */}
+              {TRANSACTION_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {DOCUMENT_TYPE_LABELS[type]}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -539,13 +545,7 @@ function NewTransactionPage() {
           >
             {transactionMutation.isPending
               ? "กำลังบันทึก..."
-              : transactionType === "receive"
-                ? "บันทึกรับสินค้า"
-                : transactionType === "issue"
-                  ? "บันทึกเบิกสินค้า"
-                  : transactionType === "transfer"
-                    ? "บันทึกโอนสินค้า"
-                    : "บันทึกปรับยอดสินค้า"}
+              : `บันทึก${DOCUMENT_TYPE_LABELS[transactionType]}`}
           </button>
         </form>
       </QueryState>

@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
@@ -13,6 +13,7 @@ import { useUser } from '../contexts/useUser'
 import Pagination from '../components/Pagination'
 import ProductForm from '../components/ProductForm'
 import QueryState from '../components/QueryState'
+import ScrollableTable from '../components/ScrollableTable'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { getErrorField, getErrorMessage } from '../api/errors'
 import { queryKeys } from '../lib/queryKeys'
@@ -37,6 +38,18 @@ function ProductsPage() {
   const [pendingUpdate, setPendingUpdate] =
     useState<ProductSubmitValues | null>(null)
   const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false)
+
+  // เปิดฟอร์มเพิ่ม/แก้ไขแล้ว เลื่อนจอไปที่ฟอร์มและ focus ช่องแรก
+  // (ฟอร์มอยู่บนสุดของหน้า ถ้ากด "แก้ไข" จากแถวล่างๆ ฟอร์มจะอยู่นอกจอ)
+  const formPanelRef = useRef<HTMLElement>(null)
+  const openFormKey = isCreating ? 'create' : (editingProduct?.id ?? null)
+
+  useEffect(() => {
+    if (openFormKey === null) return
+    const panel = formPanelRef.current
+    panel?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    panel?.querySelector('input')?.focus({ preventScroll: true })
+  }, [openFormKey])
 
   const search = getString('q')
   const page = getPositiveInt('page', 1)
@@ -170,6 +183,7 @@ function ProductsPage() {
 
       {(isCreating || editingProduct) && (
         <section
+  ref={formPanelRef}
   className="product-form-panel"
   aria-label={isCreating ? 'ฟอร์มเพิ่มสินค้า' : 'ฟอร์มแก้ไขสินค้า'}
 >
@@ -178,6 +192,9 @@ function ProductsPage() {
            
 
     <ProductForm
+      // key เปลี่ยนเมื่อเปลี่ยนสินค้าที่แก้ไข: React สร้างฟอร์มใหม่ให้ค่าเริ่มต้นเป็นของสินค้าตัวใหม่
+      // (ถ้าไม่มี key ฟอร์มจะค้างค่าของสินค้าตัวก่อนหน้า)
+      key={openFormKey ?? 'closed'}
       mode={isCreating ? 'create' : 'edit'}
       initialValues={editingProduct ?? undefined}
       isSubmitting={isSubmitting}
@@ -211,43 +228,45 @@ function ProductsPage() {
       >
         {productsQuery.data && (
           <>
-            <table>
-              <thead>
-                <tr>
-                  <th>SKU</th>
-                  <th>ชื่อสินค้า</th>
-                  <th>หน่วย</th>
-                  <th>จุดสั่งซื้อ</th>
-                  <th>สถานะ</th>
-                  {canManage && <th>จัดการ</th>}
-                </tr>
-              </thead>
-
-              <tbody>
-                {productsQuery.data.data.map((product) => (
-                  <tr key={product.id}>
-                    <td>{product.sku}</td>
-                    <td>{product.name}</td>
-                    <td>{product.unit}</td>
-                    <td>{product.reorder_point}</td>
-                    <td>
-                      {product.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'}
-                    </td>
-
-                    {canManage && (
-                      <td>
-                        <button
-                          type="button"
-                          onClick={() => openEditForm(product)}
-                        >
-                          แก้ไข
-                        </button>
-                      </td>
-                    )}
+            <ScrollableTable label="ตารางสินค้า">
+              <table>
+                <thead>
+                  <tr>
+                    <th>SKU</th>
+                    <th>ชื่อสินค้า</th>
+                    <th>หน่วย</th>
+                    <th>จุดสั่งซื้อ</th>
+                    <th>สถานะ</th>
+                    {canManage && <th>จัดการ</th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+
+                <tbody>
+                  {productsQuery.data.data.map((product) => (
+                    <tr key={product.id}>
+                      <td>{product.sku}</td>
+                      <td>{product.name}</td>
+                      <td>{product.unit}</td>
+                      <td>{product.reorder_point}</td>
+                      <td>
+                        {product.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'}
+                      </td>
+
+                      {canManage && (
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() => openEditForm(product)}
+                          >
+                            แก้ไข
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollableTable>
 
             <Pagination
               page={productsQuery.data.page}

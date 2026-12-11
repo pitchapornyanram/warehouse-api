@@ -6,3 +6,6 @@ import { cleanup } from '@testing-library/react'
 afterEach(() => {
   cleanup()
 })
+
+// jsdom ไม่มี scrollIntoView (ไม่มีการจัด layout จริง) จึงใส่ฟังก์ชันว่างไว้ให้ component เรียกได้
+Element.prototype.scrollIntoView = () => {}
