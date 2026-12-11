@@ -14,32 +14,6 @@ export function getAvailableQuantity(
   return row?.quantity ?? 0
 }
 
-export interface QuantityLineInput {
-  productId: string
-  quantity: string
-}
-
-// รวมจำนวนของทุกบรรทัดที่เป็นสินค้าเดียวกัน (key = product id)
-// ใช้เทียบกับยอดคงเหลือ เพราะ 2 บรรทัดสินค้าเดียวกันเบิกจากยอดก้อนเดียวกัน
-// บรรทัดที่ยังไม่เลือกสินค้าหรือจำนวนไม่ใช่ตัวเลขบวกจะถูกข้าม
-export function sumQuantityByProduct(
-  lines: QuantityLineInput[],
-): Map<number, number> {
-  const totals = new Map<number, number>()
-
-  for (const line of lines) {
-    const productId = Number(line.productId)
-    const quantity = Number(line.quantity)
-
-    if (!Number.isInteger(productId) || productId <= 0) continue
-    if (!Number.isFinite(quantity) || quantity <= 0) continue
-
-    totals.set(productId, (totals.get(productId) ?? 0) + quantity)
-  }
-
-  return totals
-}
-
 // แปลงผลของ GET /low-stock/ เป็น Map (key = product id) เพื่อเช็กทีละแถวได้เร็ว
 // เกณฑ์ "ต่ำกว่าจุดสั่งซื้อ" (ยอดรวมทุกคลัง < จุดสั่งซื้อ) ตัดสินที่ backend ที่เดียว
 // frontend แค่ใช้ผลลัพธ์ หน้ายอดคงเหลือกับรายงานจึงตรงกันเสมอ

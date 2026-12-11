@@ -726,3 +726,10 @@
 .low-stock-page tbody + tbody tr:first-child td {
   border-top: 2px solid var(--border);
 }
+
+/* ข้อความ error ใต้ช่องกรอก (ฟอร์มทำรายการ) */
+.field-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}

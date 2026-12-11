@@ -9,43 +9,23 @@ import {
   receiveStock,
   transferStock,
 } from "../api/endpoints";
-import type {
-  AdjustRequest,
-  AdjustResult,
-  ReceiveRequest,
-  TransferRequest,
-} from "../api/types";
+import type { AdjustResult } from "../api/types";
 import { useUser } from "../contexts/UserContext";
 import QueryState from "../components/QueryState";
 import AvailableStock from "../components/AvailableStock";
 import { queryKeys } from "../lib/queryKeys";
-import { sumQuantityByProduct } from "../lib/stock";
+import {
+  parseTransactionForm,
+  type TransactionType,
+  type TransactionVariables,
+} from "../schemas/transactionSchema";
 import { getErrorMessage, hasErrorCode } from "../api/errors";
 
-type TransactionType = "receive" | "issue" | "transfer" | "adjust";
 interface TransactionLineForm {
   id: number;
   productId: string;
   quantity: string;
 }
-
-type TransactionVariables =
-  | {
-      type: "receive";
-      data: ReceiveRequest;
-    }
-  | {
-      type: "issue";
-      data: ReceiveRequest;
-    }
-  | {
-      type: "transfer";
-      data: TransferRequest;
-    }
-  | {
-      type: "adjust";
-      data: AdjustRequest;
-    };
 
 function NewTransactionPage() {
   const { currentUser } = useUser();
@@ -62,7 +42,8 @@ function NewTransactionPage() {
     { id: 1, productId: "", quantity: "1" },
   ]);
 
-  const [formError, setFormError] = useState("");
+  // error รายช่องจาก zod: key เป็น path เช่น 'warehouseId', 'lines.0.quantity'
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [createdDocNo, setCreatedDocNo] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -111,7 +92,7 @@ function NewTransactionPage() {
     },
 
     onSuccess: async (result) => {
-      setFormError("");
+      setFieldErrors({});
       setWarehouseId("");
       setLines([{ id: nextLineId.current++, productId: "", quantity: "1" }]);
 
@@ -161,10 +142,28 @@ function NewTransactionPage() {
     transactionType === "issue" || transactionType === "transfer";
   const sourceWarehouseId =
     transactionType === "transfer" ? fromWarehouseId : warehouseId;
-  const requestedByProduct = sumQuantityByProduct(lines);
+
+  // ล้าง error ของช่องที่ผู้ใช้กำลังแก้ (ช่องอื่นยังแสดงอยู่)
+  function clearErrors(...keys: string[]) {
+    setFieldErrors((previous) => {
+      const next = { ...previous };
+      for (const key of keys) delete next[key];
+      return next;
+    });
+  }
+
+  // ล้าง error ทั้งหมดของรายการสินค้า (ใช้เมื่อลบบรรทัด เพราะลำดับบรรทัดเลื่อน)
+  function clearLineErrors() {
+    setFieldErrors((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).filter(([key]) => !key.startsWith("lines")),
+      ),
+    );
+  }
 
   function updateLine(
     id: number,
+    index: number,
     field: "productId" | "quantity",
     value: string,
   ) {
@@ -174,10 +173,11 @@ function NewTransactionPage() {
       ),
     );
     setCreatedDocNo("");
-    setFormError("");
+    clearErrors(`lines.${index}.${field}`, "lines");
   }
 
   function addLine() {
+    clearErrors("lines");
     setLines((currentLines) => [
       ...currentLines,
       {
@@ -190,103 +190,29 @@ function NewTransactionPage() {
 
   function removeLine(id: number) {
     setLines((currentLines) => currentLines.filter((line) => line.id !== id));
+    clearLineErrors();
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFormError("");
     setCreatedDocNo("");
 
-    // 1. ตรวจสอบคลังสินค้า
-    if (transactionType === "transfer") {
-      if (!fromWarehouseId || !toWarehouseId) {
-        setFormError("กรุณาเลือกคลังต้นทางและคลังปลายทาง");
-        return;
-      }
-
-      if (fromWarehouseId === toWarehouseId) {
-        setFormError("คลังต้นทางและปลายทางต้องไม่เป็นคลังเดียวกัน");
-        return;
-      }
-    } else if (!warehouseId) {
-      setFormError("กรุณาเลือกคลังสินค้า");
-      return;
-    }
-
-    // 2. ตรวจสอบรายการสินค้า
-    if (lines.length === 0) {
-      setFormError("กรุณาเพิ่มรายการสินค้า");
-      return;
-    }
-
-    const invalidLine = lines.some((line) => {
-      const productId = Number(line.productId);
-      const quantity = Number(line.quantity);
-
-      return (
-        !Number.isInteger(productId) ||
-        productId <= 0 ||
-        !Number.isInteger(quantity) ||
-        quantity < (transactionType === "adjust" ? 0 : 1)
-      );
+    // validate ด้วย zod: ผ่านแล้วได้ request ที่พร้อมส่ง ไม่ผ่านได้ error รายช่อง
+    const result = parseTransactionForm({
+      type: transactionType,
+      warehouseId,
+      fromWarehouseId,
+      toWarehouseId,
+      lines,
     });
 
-    if (invalidLine) {
-      setFormError(
-        "กรุณาเลือกสินค้าและระบุจำนวนเป็นจำนวนเต็มตามเงื่อนไขของรายการ",
-      );
+    if (!result.success) {
+      setFieldErrors(result.errors);
       return;
     }
 
-    // 3. เตรียมรายการสินค้า
-    const quantityLines = lines.map((line) => ({
-      product_id: Number(line.productId),
-      quantity: Number(line.quantity),
-    }));
-
-    // 4. แยกการสร้าง Request ตามประเภท
-    if (transactionType === "transfer") {
-      const data: TransferRequest = {
-        from_warehouse_id: Number(fromWarehouseId),
-        to_warehouse_id: Number(toWarehouseId),
-        lines: quantityLines,
-      };
-
-      transactionMutation.mutate({
-        type: "transfer",
-        data,
-      });
-    } else if (transactionType === "adjust") {
-      const data: AdjustRequest = {
-        warehouse_id: Number(warehouseId),
-        lines: lines.map((line) => ({
-          product_id: Number(line.productId),
-          actual_quantity: Number(line.quantity),
-        })),
-      };
-
-      transactionMutation.mutate({
-        type: "adjust",
-        data,
-      });
-    } else {
-      const data: ReceiveRequest = {
-        warehouse_id: Number(warehouseId),
-        lines: quantityLines,
-      };
-
-      if (transactionType === "receive") {
-        transactionMutation.mutate({
-          type: "receive",
-          data,
-        });
-      } else {
-        transactionMutation.mutate({
-          type: "issue",
-          data,
-        });
-      }
-    }
+    setFieldErrors({});
+    transactionMutation.mutate(result.variables);
   }
 
   if (!currentUser) {
@@ -312,7 +238,8 @@ function NewTransactionPage() {
           void warehousesQuery.refetch();
         }}
       >
-        <form className="transaction-form" onSubmit={handleSubmit}>
+        {/* noValidate: ปิดการตรวจของเบราว์เซอร์ ให้ zod เป็นตัวตรวจและแสดงข้อความเอง */}
+        <form className="transaction-form" onSubmit={handleSubmit} noValidate>
           <div className="transaction-form__field">
             <label htmlFor="transaction-type">ประเภทการทำรายการ</label>
             <select
@@ -322,7 +249,7 @@ function NewTransactionPage() {
               onChange={(event) => {
                 setTransactionType(event.target.value as TransactionType);
                 setCreatedDocNo("");
-                setFormError("");
+                setFieldErrors({});
               }}
             >
               <option value="receive">รับสินค้า (Receive)</option>
@@ -339,7 +266,10 @@ function NewTransactionPage() {
                 <select
                   id="from-warehouse"
                   value={fromWarehouseId}
-                  required
+                  aria-invalid={Boolean(fieldErrors.fromWarehouseId)}
+                  aria-describedby={
+                    fieldErrors.fromWarehouseId ? "from-warehouse-error" : undefined
+                  }
                   disabled={transactionMutation.isPending}
                   onChange={(event) => {
                     const value = event.target.value;
@@ -349,7 +279,7 @@ function NewTransactionPage() {
                       setToWarehouseId("");
                     }
 
-                    setFormError("");
+                    clearErrors("fromWarehouseId", "toWarehouseId");
                     setCreatedDocNo("");
                   }}
                 >
@@ -360,6 +290,11 @@ function NewTransactionPage() {
                     </option>
                   ))}
                 </select>
+                {fieldErrors.fromWarehouseId && (
+                  <p id="from-warehouse-error" className="field-error">
+                    {fieldErrors.fromWarehouseId}
+                  </p>
+                )}
               </div>
 
               <div className="transaction-form__field">
@@ -367,11 +302,14 @@ function NewTransactionPage() {
                 <select
                   id="to-warehouse"
                   value={toWarehouseId}
-                  required
+                  aria-invalid={Boolean(fieldErrors.toWarehouseId)}
+                  aria-describedby={
+                    fieldErrors.toWarehouseId ? "to-warehouse-error" : undefined
+                  }
                   disabled={transactionMutation.isPending}
                   onChange={(event) => {
                     setToWarehouseId(event.target.value);
-                    setFormError("");
+                    clearErrors("toWarehouseId");
                     setCreatedDocNo("");
                   }}
                 >
@@ -386,6 +324,11 @@ function NewTransactionPage() {
                       </option>
                     ))}
                 </select>
+                {fieldErrors.toWarehouseId && (
+                  <p id="to-warehouse-error" className="field-error">
+                    {fieldErrors.toWarehouseId}
+                  </p>
+                )}
               </div>
             </>
           ) : (
@@ -394,11 +337,14 @@ function NewTransactionPage() {
               <select
                 id="transaction-warehouse"
                 value={warehouseId}
-                required
+                aria-invalid={Boolean(fieldErrors.warehouseId)}
+                aria-describedby={
+                  fieldErrors.warehouseId ? "transaction-warehouse-error" : undefined
+                }
                 disabled={transactionMutation.isPending}
                 onChange={(event) => {
                   setWarehouseId(event.target.value);
-                  setFormError("");
+                  clearErrors("warehouseId");
                   setCreatedDocNo("");
                 }}
               >
@@ -409,6 +355,11 @@ function NewTransactionPage() {
                   </option>
                 ))}
               </select>
+              {fieldErrors.warehouseId && (
+                <p id="transaction-warehouse-error" className="field-error">
+                  {fieldErrors.warehouseId}
+                </p>
+              )}
               {activeWarehouses.length === 0 && (
                 <p>ไม่มีคลังสินค้าที่เปิดใช้งาน</p>
               )}
@@ -426,6 +377,18 @@ function NewTransactionPage() {
               const unit =
                 activeProducts.find((product) => product.id === productId)
                   ?.unit ?? "";
+              const productError = fieldErrors[`lines.${index}.productId`];
+              const quantityError = fieldErrors[`lines.${index}.quantity`];
+              const productErrorId = `product-${line.id}-error`;
+              const quantityErrorId = `quantity-${line.id}-error`;
+              // ช่องจำนวนอธิบายได้ทั้งด้วยยอดคงเหลือและข้อความ error (คั่นด้วยช่องว่าง)
+              const quantityDescribedBy =
+                [
+                  hasStockHint ? stockHintId : "",
+                  quantityError ? quantityErrorId : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined;
 
               return (
                 <div className="transaction-form__line" key={line.id}>
@@ -436,10 +399,16 @@ function NewTransactionPage() {
                     <select
                       id={`product-${line.id}`}
                       value={line.productId}
-                      required
+                      aria-invalid={Boolean(productError)}
+                      aria-describedby={productError ? productErrorId : undefined}
                       disabled={transactionMutation.isPending}
                       onChange={(event) =>
-                        updateLine(line.id, "productId", event.target.value)
+                        updateLine(
+                          line.id,
+                          index,
+                          "productId",
+                          event.target.value,
+                        )
                       }
                     >
                       <option value="">เลือกสินค้า</option>
@@ -449,6 +418,11 @@ function NewTransactionPage() {
                         </option>
                       ))}
                     </select>
+                    {productError && (
+                      <p id={productErrorId} className="field-error">
+                        {productError}
+                      </p>
+                    )}
                   </div>
 
                   <div className="transaction-form__field">
@@ -462,14 +436,24 @@ function NewTransactionPage() {
                       type="number"
                       min={transactionType === "adjust" ? "0" : "1"}
                       step="1"
-                      required
                       value={line.quantity}
-                      aria-describedby={hasStockHint ? stockHintId : undefined}
+                      aria-invalid={Boolean(quantityError)}
+                      aria-describedby={quantityDescribedBy}
                       disabled={transactionMutation.isPending}
                       onChange={(event) =>
-                        updateLine(line.id, "quantity", event.target.value)
+                        updateLine(
+                          line.id,
+                          index,
+                          "quantity",
+                          event.target.value,
+                        )
                       }
                     />
+                    {quantityError && (
+                      <p id={quantityErrorId} className="field-error">
+                        {quantityError}
+                      </p>
+                    )}
                   </div>
 
                   <button
@@ -494,7 +478,7 @@ function NewTransactionPage() {
                       unit={unit}
                       requestedTotal={
                         checkShortage
-                          ? (requestedByProduct.get(productId) ?? 0)
+                          ? Number(line.quantity) || 0
                           : undefined
                       }
                     />
@@ -513,9 +497,16 @@ function NewTransactionPage() {
             </button>
           </div>
 
-          {formError && (
+          {/* error ระดับรายการทั้งชุด เช่น ไม่มีบรรทัดเลย หรือเกิน 100 บรรทัด */}
+          {fieldErrors.lines && (
             <p className="form-error" role="alert">
-              {formError}
+              {fieldErrors.lines}
+            </p>
+          )}
+
+          {Object.keys(fieldErrors).length > 0 && !fieldErrors.lines && (
+            <p className="form-error" role="alert">
+              กรุณาแก้ไขข้อมูลในช่องที่มีข้อความแจ้งเตือน
             </p>
           )}
 
