@@ -81,36 +81,42 @@ Unique Index ใช้ป้องกันไม่ให้ข้อมูล�
 - **Table:** `users`
 - **Columns:** `email`
 - **Purpose:** ป้องกันอีเมลของผู้ใช้ซ้ำกัน
+- **รองรับ Endpoint:** ไม่มี endpoint ที่ค้นหาด้วย email โดยตรง เพราะระบบยังไม่มี API สร้างหรือแก้ไขผู้ใช้ ใช้ตอน Seed เพื่อค้นหาผู้ใช้จาก email และกันผู้ใช้ซ้ำ
 
 #### 2. `ux_products_sku`
 
 - **Table:** `products`
 - **Columns:** `sku`
 - **Purpose:** ป้องกัน SKU ของสินค้าซ้ำกัน
+- **รองรับ Endpoint:** `POST /api/v1/products` และ `PUT /api/v1/products/:id` ถ้า SKU ซ้ำ ฐานข้อมูลจะปฏิเสธ แล้ว API ตอบ `SKU_ALREADY_EXISTS`
 
 #### 3. `ux_warehouses_code`
 
 - **Table:** `warehouses`
 - **Columns:** `code`
 - **Purpose:** ป้องกันรหัสคลังสินค้าซ้ำกัน
+- **รองรับ Endpoint:** `POST /api/v1/warehouses` และ `PUT /api/v1/warehouses/:id` ถ้ารหัสคลังซ้ำ ฐานข้อมูลจะปฏิเสธการบันทึก
 
 #### 4. `ux_balances_product_wh`
 
 - **Table:** `stock_balances`
 - **Columns:** `product_id`, `warehouse_id`
 - **Purpose:** ป้องกันสินค้ารายการเดียวกันมี Stock Balance ซ้ำในคลังเดียวกัน
+- **รองรับ Endpoint:** `POST /api/v1/transactions/receive`, `/issue`, `/transfer`, `/adjust`, `/:id/reversal` (ค้นหาและล็อกยอดด้วย `product_id` + `warehouse_id`), `GET /api/v1/stock-balances?product_id=` และ `GET /api/v1/low-stock` (JOIN ยอดคงเหลือด้วย `product_id`)
 
 #### 5. `ux_documents_doc_no`
 
 - **Table:** `stock_documents`
 - **Columns:** `doc_no`
 - **Purpose:** ป้องกันเลขที่เอกสารซ้ำกัน
+- **รองรับ Endpoint:** `POST /api/v1/transactions/receive`, `/issue`, `/transfer`, `/adjust`, `/:id/reversal` (รับประกันว่าเลขเอกสารที่สร้างไม่ซ้ำ)
 
 #### 6. `ux_documents_reverses_id`
 
 - **Table:** `stock_documents`
 - **Columns:** `reverses_id`
 - **Purpose:** ป้องกันเอกสารต้นฉบับถูก Reversal มากกว่าหนึ่งครั้ง
+- **รองรับ Endpoint:** `POST /api/v1/transactions/:id/reversal` (ตรวจว่าเอกสารถูกกลับรายการแล้วหรือยัง → `ALREADY_REVERSED`) และ `GET /api/v1/movements` (คำนวณ `is_reversed`)
 
 **หมายเหตุ:** `ux_documents_reverses_id` อนุญาตให้มีค่า `NULL` ได้หลายรายการ เนื่องจากเอกสารทั่วไปไม่ได้เป็นเอกสาร Reversal แต่เอกสารต้นฉบับหนึ่งรายการจะถูกอ้างอิงเพื่อ Reversal ได้เพียงครั้งเดียว
 
@@ -123,26 +129,30 @@ Regular Index ใช้ช่วยเพิ่มประสิทธิภา
 - **Table:** `stock_balances`
 - **Columns:** `warehouse_id`
 - **Purpose:** ช่วยค้นหายอดสินค้าตามคลังสินค้า
+- **รองรับ Endpoint:** `GET /api/v1/stock-balances?warehouse_id=`
 
 #### 2. `idx_movements_document`
 
 - **Table:** `stock_movements`
 - **Columns:** `document_id`
 - **Purpose:** ช่วยค้นหารายการเคลื่อนไหวของสินค้าตามเอกสาร
+- **รองรับ Endpoint:** `POST /api/v1/transactions/:id/reversal` (ดึง Movement ทั้งหมดของเอกสารต้นฉบับมาสร้างรายการกลับ)
 
 #### 3. `idx_movements_product_created`
 
 - **Table:** `stock_movements`
 - **Columns:** `product_id`, `created_at`
 - **Purpose:** รองรับการค้นหารายการเคลื่อนไหวตามสินค้าและช่วงเวลา
+- **รองรับ Endpoint:** `GET /api/v1/movements?product_id=&from=&to=`
 
 #### 4. `idx_movements_warehouse_created`
 
 - **Table:** `stock_movements`
 - **Columns:** `warehouse_id`, `created_at`
 - **Purpose:** ช่วยค้นหารายการเคลื่อนไหวตามคลังสินค้าและช่วงเวลา
+- **รองรับ Endpoint:** `GET /api/v1/movements?warehouse_id=&from=&to=`
 
-**หมายเหตุ:** `idx_movements_product_created` เตรียมรองรับการค้นหา Movement ตามสินค้าและช่วงเวลา แต่ปัจจุบัน API ยังไม่มีตัวกรอง `product_id` สำหรับ Movement History
+**หมายเหตุ:** Index ของ `stock_movements` ที่มี `created_at` เป็น Column ที่สอง ช่วยทั้งการกรองช่วงเวลา (`from`, `to`) และการเรียงลำดับล่าสุดก่อน
 
 ### 3.3 Index Summary
 

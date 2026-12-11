@@ -90,8 +90,10 @@ func (r *stockRepository) GenerateDocumentNumber(ctx context.Context, docType st
 	}
 
 	var number int64
-	query := fmt.Sprintf("SELECT nextval('%s')", seq.Sequence)
-	if err := r.db.WithContext(ctx).Raw(query).Scan(&number).Error; err != nil {
+	// ส่งชื่อ Sequence เป็น parameter (?) ไม่ต่อ string เข้า SQL
+	if err := r.db.WithContext(ctx).
+		Raw("SELECT nextval(?)", seq.Sequence).
+		Scan(&number).Error; err != nil {
 		return "", err
 	}
 
