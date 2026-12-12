@@ -59,6 +59,7 @@ func (s *ProductService) Create(
 		)
 	}
 
+	//เตรียมข้อมูลสินค้า
 	p := &domain.Product{
 		SKU:          strings.TrimSpace(in.SKU),
 		Name:         strings.TrimSpace(in.Name),
@@ -69,6 +70,7 @@ func (s *ProductService) Create(
 
 	if err := s.repo.Create(ctx, p); err != nil {
 		if errors.Is(err, domain.ErrDuplicateSKU) {
+			//ถ้า sku ซ้ำ
 			return nil, apperror.SKUAlreadyExists()
 		}
 		return nil, err
@@ -109,7 +111,7 @@ func (s *ProductService) Update(
 	in UpdateProductInput,
 ) (*domain.Product, error) {
 
-	// 1. ค้นหาสินค้าที่ต้องการแก้ไข
+	// 1. ค้นหาสินค้าที่ต้องการแก้ไขและเพื่อเอาข้อมูลเดิมมาเป็นฐาน
 	p, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
