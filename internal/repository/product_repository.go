@@ -24,15 +24,16 @@ func (r *productRepository) Create(
 	ctx context.Context,
 	p *domain.Product,
 ) error {
+	//แปลงเป็น ProductModel
 	m := productToModel(p)
-
+	//GORM ส่งให้ฐานข้อมูลจริง
 	if err := r.db.WithContext(ctx).Create(&m).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return domain.ErrDuplicateSKU
 		}
 		return err
 	}
-
+	//คัดลอก id ที่ฐานข้อมูลกลับไปใส่ในสินค้าที่ service ถืออยู่
 	p.ID = m.ID
 	return nil
 }
@@ -43,6 +44,7 @@ func (r *productRepository) GetByID(
 ) (*domain.Product, error) {
 	var m ProductModel
 
+	//หาแถวแรกที่ id ตรง แล้วเติมลงกล่อง m
 	result := r.db.WithContext(ctx).First(&m, id)
 
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
@@ -108,6 +110,7 @@ func (r *productRepository) Update(
 	result := r.db.WithContext(ctx).
 		Model(&ProductModel{}).
 		Where("id = ?", p.ID).
+		//Select ระบุคอลัมน์ เพื่อให้ค่า false และ 0 ถูกบันทึกด้วย
 		Select(
 			"sku",
 			"name",

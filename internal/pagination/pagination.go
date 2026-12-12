@@ -18,8 +18,10 @@ type Params struct {
 	PageSize int //โดยแสดงหน้าละกี่รายการ
 }
 
+//คำนวณว่าต้องข้ามกี่รายการ หน้า-1 * 20 
 func (p Params) Offset() int { return (p.Page - 1) * p.PageSize }
 
+//อ่านและตรวจค่าจาก URL
 func Parse(c fiber.Ctx) (Params, error) {
 	page, err := intQuery(c, "page", DefaulPage)
 	if err != nil || page < 1 {
@@ -34,6 +36,7 @@ func Parse(c fiber.Ctx) (Params, error) {
 	return Params{Page: page, PageSize: size}, nil
 }
 
+//ตัวช่วยอ่านตัวเลขจาก URL
 func intQuery(c fiber.Ctx, key string, defaultValue int) (int, error) {
 	raw := c.Query(key)
 	if raw == "" {
